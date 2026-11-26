@@ -1,114 +1,134 @@
 /*
- * ╔══════════════════════════════════════════════════════════════════════════╗
- * ║  ⚠️  ALL MAP CODE LIVES HERE — DO NOT add map init anywhere else  ⚠️    ║
- * ╠══════════════════════════════════════════════════════════════════════════╣
- * ║                                                                          ║
- * ║  Two map surfaces, each with its own init/destroy pair:                 ║
- * ║                                                                          ║
- * ║    initMainMap / destroyMainMap      →  /map                            ║
- * ║    initBakeryMap / destroyBakeryMap  →  /bakeries/[slug]                ║
- * ║                                                                          ║
- * ║  Lifecycle wiring in each page's <script> (module, runs once):          ║
- * ║                                                                          ║
- * ║    document.addEventListener('astro:before-swap', destroyXxx);          ║
- * ║    document.addEventListener('astro:page-load', () => {                 ║
- * ║      if (document.getElementById('container-id')) initXxx();            ║
- * ║    });                                                                   ║
- * ║                                                                          ║
- * ║  Module scripts run once per session. The persistent listeners handle   ║
- * ║  every subsequent SPA navigation — no registerPageInit needed.          ║
- * ║                                                                          ║
- * ║  Data is passed via <script type="application/json"> tags in each page, ║
- * ║  never via define:vars (which bakes data into the script text and        ║
- * ║  prevents code sharing between pages).                                  ║
- * ║                                                                          ║
- * ║  Leaflet 1.9.4 — do not upgrade without testing z-index behaviour.      ║
- * ║                                                                          ║
- * ╚══════════════════════════════════════════════════════════════════════════╝
+ * ALL MAP CODE LIVES HERE. Do not add map setup anywhere else.
+ *
+ * Two map surfaces, each with its own init/destroy pair:
+ *
+ *   initMainMap / destroyMainMap      ->  /map  (Find Good Bread)
+ *   initBakeryMap / destroyBakeryMap  ->  /bakeries/[slug]
+ *
+ * Library: MapLibre GL (npm, pinned in package.json), fetched on demand with a
+ * dynamic import so no map code downloads until a map is about to be shown.
+ * Map data and colours: src/scripts/mapStyle.js (OpenFreeMap vector tiles drawn in
+ * brand colours). Rebuilt 2026-11-26; before that it was Leaflet from cdnjs with
+ * Stadia raster tiles tinted by a CSS filter.
+ *
+ * Data is passed via data-* attributes (bakery page) or a
+ * <script type="application/json"> tag (/map), never via define:vars.
+ *
+ * MapLibre uses [lng, lat] order. The data on the page is lat/lng. Convert at the
+ * edge (the ll() helper) and nowhere else.
  */
 
-// Brand tint: Stadia's alidade_smooth_dark reads cooler/greener than the
-// site's ink palette. Desaturate + warm the tile pane to sit with the brand.
-// Injected here so every map surface gets it without per-page CSS.
-(function () {
-  if (typeof document === 'undefined' || document.getElementById('kneed-tile-filter')) return;
-  var s = document.createElement('style');
-  s.id = 'kneed-tile-filter';
-  s.textContent = '.leaflet-tile-pane { filter: saturate(0.2) sepia(0.15) brightness(0.85) contrast(1.1); }';
-  document.head.appendChild(s);
-})();
+var ML = null;              // the MapLibre module, set once loaded
+var _styleFn = null;
+var _libPromise = null;
 
-// ──────────────────────────────────────────────────────────────────────────
-// SHARED: Leaflet loader
-// ──────────────────────────────────────────────────────────────────────────
-//
-// Lazy-loads Leaflet CSS + JS from CDN. Safe to call from multiple surfaces —
-// the id guards prevent duplicate tags; window.L guards prevent double-init.
-// Version pinned at 1.9.4 — do not upgrade without testing z-index.
+function loadMapLibrary(cb) {
+  if (ML) { cb(); return; }
+  if (!_libPromise) {
+    _libPromise = Promise.all([
+      import('maplibre-gl'),
+      import('./mapStyle.js'),
+      import('maplibre-gl/dist/maplibre-gl.css'),
+    ]).then(function (mods) {
+      ML = mods[0].default || mods[0];
+      _styleFn = mods[1].kneedMapStyle;
+    });
+  }
+  _libPromise.then(
+    function () { cb(); },
+    function (e) {
+      _libPromise = null; // let the next attempt retry
+      console.error('[kneed] map library failed to load:', e);
+    }
+  );
+}
 
-function loadLeaflet(cb) {
-  if (window.L) { cb(); return; }
-  if (!document.getElementById('leaflet-css')) {
-    var css = document.createElement('link');
-    css.id  = 'leaflet-css'; css.rel = 'stylesheet';
-    css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';
-    document.head.appendChild(css);
-  }
-  var existing = document.getElementById('leaflet-js');
-  if (existing) {
-    if (window.L) { cb(); return; }
-    existing.addEventListener('load', function() { if (window.L) cb(); });
-    return;
-  }
-  var js = document.createElement('script');
-  js.id   = 'leaflet-js';
-  js.src  = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
-  js.onload = function() { cb(); };
-  document.head.appendChild(js);
+function ll(lat, lng) { return [lng, lat]; }
+
+function _escHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function googleMapsUrl(name, addr, lat, lng) {
+  if (name && lat && lng) return 'https://www.google.com/maps/search/' + encodeURIComponent(name) + '/@' + lat + ',' + lng + ',17z';
+  if (lat && lng) return 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng;
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addr || '');
+}
+
+// Shared map options. Rotation and tilt are off: a street map of bakeries has no
+// use for them and they are easy to trigger by accident on a phone.
+function baseOptions(container, extra) {
+  var opts = {
+    container: container,
+    style: _styleFn(),
+    attributionControl: false,
+    dragRotate: false,
+    pitchWithRotate: false,
+    touchPitch: false,
+    maxZoom: 18,
+    minZoom: 4,
+  };
+  for (var k in extra) opts[k] = extra[k];
+  return opts;
+}
+
+function addControls(map) {
+  map.addControl(new ML.NavigationControl({ showCompass: false }), 'top-left');
+  map.addControl(new ML.AttributionControl({ compact: true }), 'bottom-right');
+  if (map.touchZoomRotate && map.touchZoomRotate.disableRotation) map.touchZoomRotate.disableRotation();
+  if (map.keyboard && map.keyboard.disableRotation) map.keyboard.disableRotation();
+}
+
+// A pin is a wrapper (positioned by MapLibre, never styled by us) holding the dot
+// we do style. Scaling the wrapper itself would fight MapLibre's own transform.
+function makePin(size, primary) {
+  var wrap = document.createElement('div');
+  wrap.className = 'kneed-pin';
+  wrap.style.cursor = 'pointer';
+  var dot = document.createElement('div');
+  wrap.appendChild(dot);
+  stylePin(wrap, size, primary);
+  return wrap;
+}
+
+function stylePin(wrap, size, primary) {
+  var dot = wrap.firstElementChild;
+  dot.style.cssText = 'width:' + size + 'px;height:' + size + 'px;border-radius:50%;'
+    + 'background:' + (primary ? '#f2ede6' : '#c8833a') + ';'
+    + 'border:2px solid ' + (primary ? '#c8833a' : 'rgba(242,237,230,0.9)') + ';'
+    + 'box-shadow:' + (primary ? '0 0 0 3px rgba(200,131,58,0.25), 0 2px 12px rgba(0,0,0,0.5)' : '0 2px 8px rgba(0,0,0,0.5)') + ';'
+    + 'transition:transform 0.3s ease, width 0.2s, height 0.2s, background 0.2s, box-shadow 0.2s;';
+}
+
+// No WebGL, or the map could not be created: say so, and leave a way to the place.
+function showMapUnavailable(container, href) {
+  container.innerHTML = '';
+  container.classList.add('kneed-map-unavailable');
+  var a = document.createElement('a');
+  a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+  a.textContent = 'Open in Maps';
+  container.appendChild(a);
 }
 
 
-// ──────────────────────────────────────────────────────────────────────────
+// ---------------------------------------------------------------------------
 // MAIN MAP  (/map)
-// ──────────────────────────────────────────────────────────────────────────
+// ---------------------------------------------------------------------------
 //
-// DATA MODEL
-//   BAKERIES — one entry per unique bakery. Drives the sidebar and popup.
-//   PINS     — one entry per map marker. Each pin has a bakeryIdx that
-//              points back into BAKERIES. _mainMarkers[] is indexed the
-//              same way as PINS.
-//
-// Data is read from <script type="application/json" id="kneed-map-data">
-// in map.astro. Never from define:vars.
+//   BAKERIES: one entry per bakery. Drives the sidebar and the popup card.
+//   PINS:     one entry per map marker, each with a bakeryIdx into BAKERIES.
+//             _mainMarkers[] is indexed the same way as PINS.
 
 var _map          = null;
 var _popup        = null;
 var _mainMarkers  = [];
-var _activeLL     = null;
+var _activeLL     = null;   // [lng, lat] the popup card is attached to
 var _bakeries     = null;
 var _pins         = null;
+var _mainGen      = 0;
 
-function makeMarkerIcon(active) {
-  var size   = active ? 16 : 12;
-  var half   = size / 2;
-  var bg     = active ? '#f2ede6' : '#c8833a';
-  var border = active ? '#c8833a' : 'rgba(242,237,230,0.85)';
-  var shadow = active
-    ? '0 0 0 3px rgba(200,131,58,0.25), 0 2px 12px rgba(0,0,0,0.5)'
-    : '0 2px 8px rgba(0,0,0,0.45)';
-  return L.divIcon({
-    className: '',
-    html: '<div style="width:' + size + 'px;height:' + size + 'px;border-radius:50%;'
-        + 'background:' + bg + ';border:2px solid ' + border + ';'
-        + 'box-shadow:' + shadow + ';'
-        + 'transition:width 0.2s,height 0.2s,background 0.2s,box-shadow 0.2s;'
-        + 'cursor:pointer;"></div>',
-    iconSize:   [size, size],
-    iconAnchor: [half, half],
-  });
-}
-
-function fillPopup(bakery, addr, latlng) {
+function fillPopup(bakery, addr, lat, lng) {
   document.getElementById('map-popup-img').src = bakery.thumbnail;
   document.getElementById('map-popup-img').alt = bakery.name;
   document.getElementById('map-popup-cat').textContent  = bakery.category;
@@ -117,9 +137,7 @@ function fillPopup(bakery, addr, latlng) {
   var addrEl   = document.getElementById('map-popup-addr');
   addrEl.innerHTML = '';
   var addrLink = document.createElement('a');
-  addrLink.href        = (bakery.name && latlng)
-    ? 'https://www.google.com/maps/search/' + encodeURIComponent(bakery.name) + '/@' + latlng.lat + ',' + latlng.lng + ',17z'
-    : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addr);
+  addrLink.href        = googleMapsUrl(bakery.name, addr, lat, lng);
   addrLink.target      = '_blank';
   addrLink.rel         = 'noopener noreferrer';
   addrLink.textContent = addr;
@@ -163,8 +181,8 @@ function fillPopup(bakery, addr, latlng) {
   actions.appendChild(webBtn);
 }
 
-function positionPopup(latlng) {
-  var pt    = _map.latLngToContainerPoint(latlng);
+function positionPopup(lngLat) {
+  var pt    = _map.project(lngLat);
   var mapEl = document.getElementById('kneed-map');
   var mapW  = mapEl.offsetWidth;
   var mapH  = mapEl.offsetHeight;
@@ -189,112 +207,112 @@ function positionPopup(latlng) {
   _popup.style.transformOrigin = origin;
 }
 
-function showMainPopup(bakery, addr, latlng) {
-  fillPopup(bakery, addr, latlng);
-  _activeLL = latlng;
-  positionPopup(latlng);
-  _popup.classList.add('visible');
-}
-
 function hideMainPopup() {
-  _popup.classList.remove('visible');
+  if (_popup) _popup.classList.remove('visible');
   _activeLL = null;
 }
 
-function onMainMapMove() {
-  if (!_activeLL || !_popup.classList.contains('visible')) return;
-  positionPopup(_activeLL);
-}
-
-function selectBakery(bakeryIdx, addr, latlng) {
+function selectBakery(bakeryIdx, pin) {
   _mainMarkers.forEach(function(m, pinIdx) {
     var isSelected = _pins[pinIdx].bakeryIdx === bakeryIdx;
-    m.setIcon(makeMarkerIcon(isSelected));
-    m.setOpacity(isSelected ? 1 : 0.50);
+    stylePin(m.getElement(), isSelected ? 16 : 12, isSelected);
+    m.getElement().style.opacity = isSelected ? '1' : '0.5';
   });
   document.querySelectorAll('.map-bakery-item').forEach(function(el, i) {
     el.classList.toggle('active', i === bakeryIdx);
   });
   var activeItem = document.querySelector('.map-bakery-item[data-index="' + bakeryIdx + '"]');
   if (activeItem) activeItem.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  showMainPopup(_bakeries[bakeryIdx], addr, latlng);
+
+  fillPopup(_bakeries[bakeryIdx], pin.addr, pin.lat, pin.lng);
+  _activeLL = ll(pin.lat, pin.lng);
+  positionPopup(_activeLL);
+  _popup.classList.add('visible');
 }
 
 function clearMainSelection() {
-  _mainMarkers.forEach(function(m) { m.setIcon(makeMarkerIcon(false)); m.setOpacity(1); });
-  _activeLL = null;
+  _mainMarkers.forEach(function(m) {
+    stylePin(m.getElement(), 12, false);
+    m.getElement().style.opacity = '1';
+  });
   document.querySelectorAll('.map-bakery-item').forEach(function(el) {
     el.classList.remove('active');
   });
 }
 
-function _doInitMainMap() {
+function _doInitMainMap(gen) {
+  if (gen !== _mainGen || _map) return;
   var container = document.getElementById('kneed-map');
-  if (!container || container._leaflet_id) return;
-  if (container.offsetHeight === 0) {
-    setTimeout(_doInitMainMap, 150);
+  if (!container) return;
+  // MapLibre measures its box when it is created; wait until the box has a size.
+  if (container.offsetHeight === 0 || container.offsetWidth === 0) {
+    setTimeout(function() { _doInitMainMap(gen); }, 150);
     return;
   }
 
   _popup = document.getElementById('map-popup');
   if (!_popup) return;
 
-  _map = L.map('kneed-map', {
-    center: [-37.814, 144.970],
-    zoom: 12,
-    zoomControl: true,
-    attributionControl: true,
-    scrollWheelZoom: false,
-    dragging: true,
-    touchZoom: true,
-  });
-
-  L.tileLayer('https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png', {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://stadiamaps.com/" target="_blank" rel="noopener">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
-  }).addTo(_map);
+  try {
+    _map = new ML.Map(baseOptions(container, {
+      center: ll(-37.814, 144.970),
+      zoom: 11,
+      scrollZoom: false, // the page scrolls; the map zooms with the buttons, pinch or double-click
+    }));
+  } catch (e) {
+    console.error('[kneed] main map could not start:', e);
+    showMapUnavailable(container, 'https://www.google.com/maps/search/bakery/@-37.814,144.970,12z');
+    return;
+  }
+  addControls(_map);
 
   _pins.forEach(function(pin) {
-    var marker = L.marker([pin.lat, pin.lng], { icon: makeMarkerIcon(false) }).addTo(_map);
+    var el = makePin(12, false);
+    var marker = new ML.Marker({ element: el, anchor: 'center' }).setLngLat(ll(pin.lat, pin.lng)).addTo(_map);
     _mainMarkers.push(marker);
-    marker.on('click', function(e) {
-      L.DomEvent.stopPropagation(e);
-      selectBakery(pin.bakeryIdx, pin.addr, marker.getLatLng());
+    el.addEventListener('click', function(e) {
+      e.stopPropagation(); // don't let the map's own click handler close the card
+      selectBakery(pin.bakeryIdx, pin);
     });
   });
 
   document.querySelectorAll('.map-bakery-item').forEach(function(item) {
     item.onclick = function() {
+      if (!_map) return;
       var bakeryIdx  = parseInt(item.dataset.index, 10);
       var bakeryPins = _pins.filter(function(p) { return p.bakeryIdx === bakeryIdx; });
       if (!bakeryPins.length) return;
       var primaryPin = bakeryPins[0];
-      var primaryLL  = L.latLng(primaryPin.lat, primaryPin.lng);
-      selectBakery(bakeryIdx, primaryPin.addr, primaryLL);
+      selectBakery(bakeryIdx, primaryPin);
       if (bakeryPins.length > 1) {
-        var bounds = L.latLngBounds(bakeryPins.map(function(p) { return [p.lat, p.lng]; }));
-        _map.fitBounds(bounds, { padding: [60, 60], animate: true });
+        var bounds = new ML.LngLatBounds();
+        bakeryPins.forEach(function(p) { bounds.extend(ll(p.lat, p.lng)); });
+        _map.fitBounds(bounds, { padding: 60, maxZoom: 15, duration: 500 });
       } else {
-        _map.setView(primaryLL, Math.max(_map.getZoom(), 14), { animate: true, duration: 0.5 });
+        _map.easeTo({ center: ll(primaryPin.lat, primaryPin.lng), zoom: Math.max(_map.getZoom(), 14), duration: 500 });
       }
     };
   });
 
-  document.getElementById('map-popup-close').onclick = function() {
-    hideMainPopup();
-    clearMainSelection();
-  };
+  var closeBtn = document.getElementById('map-popup-close');
+  if (closeBtn) closeBtn.onclick = function() { hideMainPopup(); clearMainSelection(); };
 
-  _map.on('click', function() {
-    hideMainPopup();
-    clearMainSelection();
+  _map.on('click', function() { hideMainPopup(); clearMainSelection(); });
+  _map.on('move', function() {
+    if (_activeLL && _popup && _popup.classList.contains('visible')) positionPopup(_activeLL);
   });
 
-  _map.on('move zoom', onMainMapMove);
-  setTimeout(function() { _map.invalidateSize(); }, 200);
+  // Start framed on every pin, so the first view shows all the bakeries.
+  if (_pins.length > 1) {
+    var all = new ML.LngLatBounds();
+    _pins.forEach(function(p) { all.extend(ll(p.lat, p.lng)); });
+    _map.fitBounds(all, { padding: 60, maxZoom: 13, animate: false });
+  }
 }
 
 export function initMainMap() {
+  _mainGen++;
+  var gen = _mainGen;
   try {
     var container = document.getElementById('kneed-map');
     if (!container) return;
@@ -303,21 +321,16 @@ export function initMainMap() {
     if (!dataEl) return;
     var data = JSON.parse(dataEl.textContent);
     _bakeries = data.BAKERIES;
-    _pins     = data.PINS;
-    loadLeaflet(_doInitMainMap);
+    _pins     = (data.PINS || []).filter(function(p) { return isFinite(p.lat) && isFinite(p.lng) && p.lat && p.lng; });
+    loadMapLibrary(function() { _doInitMainMap(gen); });
   } catch (e) {
     console.error('[kneed] initMainMap error:', e);
   }
 }
 
 export function destroyMainMap() {
-  if (_map) {
-    var container = null;
-    try { container = _map.getContainer(); } catch (e) {}
-    try { _map.remove(); } catch (e) {}
-    if (container) { try { delete container._leaflet_id; } catch (e) {} }
-    _map = null;
-  }
+  _mainGen++;
+  if (_map) { try { _map.remove(); } catch (e) {} _map = null; }
   _popup       = null;
   _mainMarkers = [];
   _activeLL    = null;
@@ -326,79 +339,58 @@ export function destroyMainMap() {
 }
 
 
-// ──────────────────────────────────────────────────────────────────────────
+// ---------------------------------------------------------------------------
 // BAKERY MAP  (/bakeries/[slug])
-// ──────────────────────────────────────────────────────────────────────────
+// ---------------------------------------------------------------------------
 //
-// Small map on the bakery story page. Reads lat/lng/locations from
-// data-* attributes on #bakery-map. Supports single and multi-location.
+// Small map on the bakery page. Reads lat/lng/locations from data-* attributes
+// on #bakery-map. One location or several.
 //
-// Address hover → marker highlight:
-//   Elements with [data-location-index] get onmouseenter/mouseleave handlers
-//   that scale the inner div directly (avoids setIcon() which replaces the
-//   element and kills CSS transitions).
+// It is built only when BOTH are true:
+//   - the box is within 400px of the screen (most visitors never scroll this far,
+//     so nothing is downloaded for them), and
+//   - the box has a real size (a map created in a box with no size draws in the
+//     wrong place; that was the old source of misplaced tiles and pins).
 
 var _bakeryMap     = null;
 var _bakeryMarkers = [];
-var _bakeryRO      = null;
 var _bakeryInitGen = 0;
+var _bakeryIO      = null;   // waits for the box to come near the screen
+var _bakerySizeRO  = null;   // waits for the box to have a size
+var _pendingFocus  = null;   // location index clicked before the map was built
+var _bakeryPager   = null;   // previous / next control, bakeries with several locations
+var _bakeryCurrent = -1;     // which location is in view; -1 = the overview of all
 
-function _escHtml(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
+var PIN_SVG = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+var CLOCK_SVG = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
 
 function _bakeryPopupHtml(name, thumbnail, suburb, addr, hours, lat, lng) {
-  var mapsUrl = (name && lat && lng)
-    ? 'https://www.google.com/maps/search/' + encodeURIComponent(name) + '/@' + lat + ',' + lng + ',17z'
-    : (lat && lng)
-      ? 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng
-      : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addr || '');
-  var pinSvg = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
-  var clockSvg = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>';
+  var mapsUrl = googleMapsUrl(name, addr, lat, lng);
   return '<div class="kneed-popup">'
     + (thumbnail ? '<img class="kneed-popup-img" src="' + _escHtml(thumbnail) + '" alt="' + _escHtml(name) + '" loading="lazy">' : '')
     + '<div class="kneed-popup-body">'
     + '<div class="kneed-popup-eyebrow">' + _escHtml(name) + '</div>'
     + (suburb ? '<div class="kneed-popup-suburb">' + _escHtml(suburb) + '</div>' : '')
-    + (addr   ? '<div class="kneed-popup-detail">' + pinSvg + '<span>' + _escHtml(addr)  + '</span></div>' : '')
-    + (hours  ? '<div class="kneed-popup-detail">' + clockSvg + '<span>' + _escHtml(hours) + '</span></div>' : '')
-    + (mapsUrl ? '<div class="kneed-popup-actions"><a class="kneed-popup-maps-btn" href="' + mapsUrl + '" target="_blank" rel="noopener">' + pinSvg + 'OPEN IN MAP</a></div>' : '')
+    + (addr   ? '<div class="kneed-popup-detail">' + PIN_SVG + '<span>' + _escHtml(addr)  + '</span></div>' : '')
+    + (hours  ? '<div class="kneed-popup-detail">' + CLOCK_SVG + '<span>' + _escHtml(hours) + '</span></div>' : '')
+    + '<div class="kneed-popup-actions"><a class="kneed-popup-maps-btn" href="' + _escHtml(mapsUrl) + '" target="_blank" rel="noopener">' + PIN_SVG + 'OPEN IN MAP</a></div>'
     + '</div>'
     + '</div>';
 }
 
-function makeDot(size, primary) {
-  var half   = size / 2;
-  var bg     = primary ? '#f2ede6' : '#c8833a';
-  var border = primary ? '#c8833a' : 'rgba(242,237,230,0.9)';
-  return L.divIcon({
-    className: '',
-    html: '<div style="width:' + size + 'px;height:' + size + 'px;border-radius:50%;'
-        + 'background:' + bg + ';border:2px solid ' + border + ';'
-        + 'box-shadow:0 2px 8px rgba(0,0,0,0.5);transition:transform 0.3s ease;"></div>',
-    iconSize:   [size, size],
-    iconAnchor: [half, half],
-  });
-}
-
 function highlightLocation(locIdx) {
   _bakeryMarkers.forEach(function(m, i) {
-    var inner = m._icon && m._icon.firstElementChild;
-    if (i === locIdx) {
-      if (inner) inner.style.transform = 'scale(1.5)';
-      m.setOpacity(1);
-    } else {
-      if (inner) inner.style.transform = '';
-      m.setOpacity(0.5);
-    }
+    var el = m.getElement(), dot = el.firstElementChild;
+    if (dot) dot.style.transform = i === locIdx ? 'scale(1.5)' : '';
+    el.style.opacity = i === locIdx ? '1' : '0.5';
   });
 }
 
 function clearBakeryHighlight() {
   _bakeryMarkers.forEach(function(m) {
-    var inner = m._icon && m._icon.firstElementChild;
-    if (inner) inner.style.transform = '';
-    m.setOpacity(1);
+    var el = m.getElement(), dot = el.firstElementChild;
+    if (dot) dot.style.transform = '';
+    el.style.opacity = '1';
   });
 }
 
@@ -410,109 +402,126 @@ function wireAddressHovers() {
   });
 }
 
+function _addBakeryMarker(lat, lng, size, primary, html) {
+  var popup = new ML.Popup({ offset: 16, closeButton: true, maxWidth: '260px', className: 'kneed-ml-popup' }).setHTML(html);
+  var marker = new ML.Marker({ element: makePin(size, primary), anchor: 'center' })
+    .setLngLat(ll(lat, lng)).setPopup(popup).addTo(_bakeryMap);
+  _bakeryMarkers.push(marker);
+}
+
+// Bakeries with more than one location get a small control on the map to step
+// through them: "2 of 3 · Yarraville", with previous and next. It calls the same
+// focus function as the address list beside the map, so the two stay in step.
+function _addLocationPager(mapEl, locs) {
+  var bar = document.createElement('div');
+  bar.className = 'kneed-map-pager';
+  bar.setAttribute('role', 'group');
+  bar.setAttribute('aria-label', 'Bakery locations');
+  var chevron = function(d) {
+    return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
+  };
+  var prev = document.createElement('button');
+  prev.type = 'button'; prev.className = 'kneed-map-pager-btn'; prev.setAttribute('aria-label', 'Previous location');
+  prev.innerHTML = chevron('m15 18-6-6 6-6');
+  var label = document.createElement('span');
+  label.className = 'kneed-map-pager-label';
+  label.setAttribute('aria-live', 'polite');
+  var next = document.createElement('button');
+  next.type = 'button'; next.className = 'kneed-map-pager-btn'; next.setAttribute('aria-label', 'Next location');
+  next.innerHTML = chevron('m9 18 6-6-6-6');
+  bar.appendChild(prev); bar.appendChild(label); bar.appendChild(next);
+
+  var n = locs.length;
+  prev.onclick = function() { window.__bakeryMapFocus(_bakeryCurrent <= 0 ? n - 1 : _bakeryCurrent - 1); };
+  next.onclick = function() { window.__bakeryMapFocus(_bakeryCurrent < 0 || _bakeryCurrent >= n - 1 ? 0 : _bakeryCurrent + 1); };
+  // Presses on the control must not also drag, zoom or click the map underneath.
+  ['mousedown', 'dblclick', 'touchstart', 'pointerdown', 'click', 'wheel'].forEach(function(evt) {
+    bar.addEventListener(evt, function(e) { e.stopPropagation(); });
+  });
+
+  mapEl.appendChild(bar);
+  _bakeryPager = { el: bar, label: label, locs: locs };
+  _updatePager();
+}
+
+function _updatePager() {
+  if (!_bakeryPager) return;
+  var locs = _bakeryPager.locs, i = _bakeryCurrent;
+  if (i < 0 || !locs[i]) { _bakeryPager.label.textContent = locs.length + ' locations'; return; }
+  var name = locs[i].label || locs[i].addr || '';
+  _bakeryPager.label.textContent = (i + 1) + ' of ' + locs.length + (name ? ' \u00b7 ' + name : '');
+}
+
 function _doBuildBakeryMap(mapEl, lat, lng, multiLocations, genToken, thumbnail) {
-  if (genToken !== _bakeryInitGen) return;
-  if (mapEl._leaflet_id) return;
+  if (genToken !== _bakeryInitGen || _bakeryMap) return;
 
-  setTimeout(function() {
-    if (genToken !== _bakeryInitGen) return;
-    requestAnimationFrame(function() {
-      if (genToken !== _bakeryInitGen) return;
-      if (mapEl._leaflet_id) return;
+  var bakeryName = mapEl.dataset.name || '';
+  var many = multiLocations && multiLocations.length > 1;
+  if (!many && (!lat || !lng)) return;
 
-      var bakeryName = mapEl.dataset.name || '';
+  // cooperativeGestures: on a phone one finger scrolls the PAGE and two fingers move
+  // the map; on a computer the wheel scrolls the page and Ctrl/Cmd + wheel zooms.
+  // Without it the map swallows the scroll as the visitor passes over it.
+  var first = many ? multiLocations[0] : { lat: lat, lng: lng };
+  try {
+    _bakeryMap = new ML.Map(baseOptions(mapEl, {
+      center: ll(first.lat, first.lng),
+      zoom: 15,
+      cooperativeGestures: true,
+    }));
+  } catch (e) {
+    console.error('[kneed] bakery map could not start:', e);
+    showMapUnavailable(mapEl, googleMapsUrl(bakeryName, mapEl.dataset.addr || '', first.lat, first.lng));
+    return;
+  }
+  addControls(_bakeryMap);
 
-      if (multiLocations && multiLocations.length > 1) {
-        var bounds = L.latLngBounds(multiLocations.map(function(loc) { return [loc.lat, loc.lng]; }));
-        var center = bounds.getCenter();
-        _bakeryMap = L.map(mapEl, {
-          center: [center.lat, center.lng],
-          zoom: 13,
-          zoomControl: true,
-          attributionControl: true,
-          scrollWheelZoom: false,
-          dragging: true,
-          touchZoom: true,
-        });
-        _bakeryMap.fitBounds(bounds, { padding: [48, 48] });
-        L.tileLayer('https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '&copy; <a href="https://stadiamaps.com/" target="_blank" rel="noopener">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(_bakeryMap);
-        multiLocations.forEach(function(loc, i) {
-          var icon = makeDot(i === 0 ? 16 : 12, i === 0);
-          var m = L.marker([loc.lat, loc.lng], { icon: icon });
-          m.bindPopup(_bakeryPopupHtml(bakeryName, thumbnail, loc.label || '', loc.addr || '', loc.hours || '', loc.lat, loc.lng), {
-            className: 'kneed-leaflet-popup',
-            offset: L.point(0, -16),
-            autoPan: true,
-            autoPanPaddingTopLeft: L.point(20, 20),
-            autoPanPaddingBottomRight: L.point(20, 20),
-          });
-          m.addTo(_bakeryMap);
-          _bakeryMarkers.push(m);
-        });
-      } else {
-        if (!lat || !lng) return;
-        _bakeryMap = L.map(mapEl, {
-          center: [lat, lng],
-          zoom: 15,
-          zoomControl: true,
-          attributionControl: true,
-        });
-        L.tileLayer('https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '&copy; <a href="https://stadiamaps.com/" target="_blank" rel="noopener">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(_bakeryMap);
-        var icon = makeDot(12, false);
-        var m = L.marker([lat, lng], { icon: icon });
-        m.bindPopup(_bakeryPopupHtml(bakeryName, thumbnail, mapEl.dataset.suburb || '', mapEl.dataset.addr || '', mapEl.dataset.hours || '', lat, lng), {
-          className: 'kneed-leaflet-popup',
-          offset: L.point(0, -16),
-          autoPan: true,
-          autoPanPaddingTopLeft: L.point(20, 20),
-          autoPanPaddingBottomRight: L.point(20, 20),
-        });
-        m.addTo(_bakeryMap);
-        _bakeryMarkers.push(m);
-      }
-
-      window.__bakeryMapFocus = function(idx) {
-        if (!_bakeryMap || !_bakeryMarkers[idx]) return;
-        var marker = _bakeryMarkers[idx];
-        var loc = marker.getLatLng();
-        var genToken = _bakeryInitGen;
-        var popupOffsetLat = loc.lat - (_bakeryMap.getCenter().lat - _bakeryMap.getBounds().getSouth()) * 0.35;
-        _bakeryMap.flyTo([popupOffsetLat, loc.lng], 15, { duration: 0.6 });
-        _bakeryMap.once('moveend', function() {
-          if (genToken !== _bakeryInitGen || !_bakeryMap) return;
-          marker.openPopup();
-        });
-      };
-
-      var stableFrames = 0, lastTop = null, budget = 60;
-      function correctOrigin() {
-        if (genToken !== _bakeryInitGen || !_bakeryMap) return;
-        var r = mapEl.getBoundingClientRect();
-        if (lastTop !== null && Math.abs(r.top - lastTop) < 0.5 && Math.abs(r.left - (mapEl._lastLeft || r.left)) < 0.5) {
-          stableFrames++;
-        } else {
-          stableFrames = 0;
-        }
-        lastTop = r.top;
-        mapEl._lastLeft = r.left;
-        if (stableFrames >= 3 || budget-- <= 0) {
-          _bakeryMap.invalidateSize({ pan: false });
-        } else {
-          requestAnimationFrame(correctOrigin);
-        }
-      }
-      requestAnimationFrame(correctOrigin);
-
-      wireAddressHovers();
-
-      if (typeof ResizeObserver !== 'undefined') {
-        _bakeryRO = new ResizeObserver(function() {
-          if (_bakeryMap) _bakeryMap.invalidateSize();
-        });
-        _bakeryRO.observe(mapEl);
-      }
+  if (many) {
+    var bounds = new ML.LngLatBounds();
+    multiLocations.forEach(function(loc, i) {
+      bounds.extend(ll(loc.lat, loc.lng));
+      _addBakeryMarker(loc.lat, loc.lng, i === 0 ? 16 : 12, i === 0,
+        _bakeryPopupHtml(bakeryName, thumbnail, loc.label || '', loc.addr || '', loc.hours || '', loc.lat, loc.lng));
     });
-  }, 200);
+    _bakeryMap.fitBounds(bounds, { padding: 48, maxZoom: 15, animate: false });
+    _addLocationPager(mapEl, multiLocations);
+  } else {
+    _addBakeryMarker(lat, lng, 12, false,
+      _bakeryPopupHtml(bakeryName, thumbnail, mapEl.dataset.suburb || '', mapEl.dataset.addr || '', mapEl.dataset.hours || '', lat, lng));
+  }
+
+  // Clicking an address elsewhere on the page flies to that pin and opens its card.
+  // The view is centred above the pin (offset, in pixels) so the card, which opens
+  // upwards, has room.
+  window.__bakeryMapFocus = function(idx) {
+    if (!_bakeryMap || !_bakeryMarkers[idx]) return;
+    var marker = _bakeryMarkers[idx];
+    var myGen = _bakeryInitGen;
+    _bakeryCurrent = idx;
+    _updatePager();
+    highlightLocation(idx);
+    _bakeryMarkers.forEach(function(m) { var p = m.getPopup(); if (p && p.isOpen()) p.remove(); });
+    _bakeryMap.flyTo({ center: marker.getLngLat(), zoom: 15, duration: 600, offset: [0, mapEl.offsetHeight * 0.2] });
+    _bakeryMap.once('moveend', function() {
+      if (myGen !== _bakeryInitGen || !_bakeryMap) return;
+      var p = marker.getPopup();
+      if (p && !p.isOpen()) marker.togglePopup();
+    });
+  };
+
+  wireAddressHovers();
+
+  // An address was clicked before the map existed: honour it now.
+  if (_pendingFocus !== null) {
+    var pending = _pendingFocus;
+    _pendingFocus = null;
+    window.__bakeryMapFocus(pending);
+  }
+}
+
+function _stopBakeryWaiting() {
+  if (_bakeryIO)     { try { _bakeryIO.disconnect(); }     catch (e) {} _bakeryIO = null; }
+  if (_bakerySizeRO) { try { _bakerySizeRO.disconnect(); } catch (e) {} _bakerySizeRO = null; }
 }
 
 export function initBakeryMap() {
@@ -529,10 +538,46 @@ export function initBakeryMap() {
       var raw = mapEl.dataset.locations || '';
       if (raw) multiLocations = JSON.parse(raw);
     } catch (e) {}
-    loadLeaflet(function() {
-      if (myGen !== _bakeryInitGen) return;
-      _doBuildBakeryMap(mapEl, lat, lng, multiLocations, myGen, thumbnail);
-    });
+    if (multiLocations) {
+      multiLocations = multiLocations.filter(function(l) { return l && isFinite(l.lat) && isFinite(l.lng) && l.lat && l.lng; });
+    }
+
+    var started = false;
+    function start() {
+      if (started || myGen !== _bakeryInitGen) return;
+      started = true;
+      _stopBakeryWaiting();
+      loadMapLibrary(function() {
+        if (myGen !== _bakeryInitGen) return;
+        _doBuildBakeryMap(mapEl, lat, lng, multiLocations, myGen, thumbnail);
+      });
+    }
+
+    function startWhenSized() {
+      if (started || myGen !== _bakeryInitGen) return;
+      if (mapEl.offsetWidth > 0 && mapEl.offsetHeight > 0) { start(); return; }
+      if (typeof ResizeObserver === 'undefined') { setTimeout(startWhenSized, 150); return; }
+      if (_bakerySizeRO) return;
+      _bakerySizeRO = new ResizeObserver(function() {
+        if (mapEl.offsetWidth > 0 && mapEl.offsetHeight > 0) start();
+      });
+      _bakerySizeRO.observe(mapEl);
+    }
+
+    // Until the map exists, clicking an address (which scrolls to the map) records
+    // which location was asked for and starts the map straight away.
+    window.__bakeryMapFocus = function(idx) {
+      _pendingFocus = idx;
+      startWhenSized();
+    };
+
+    if (typeof IntersectionObserver === 'undefined') { startWhenSized(); return; }
+    _bakeryIO = new IntersectionObserver(function(entries) {
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i].isIntersecting) { startWhenSized(); break; }
+      }
+    }, { rootMargin: '400px 0px' });
+    _bakeryIO.observe(mapEl);
   } catch (e) {
     console.error('[kneed] initBakeryMap error:', e);
   }
@@ -541,13 +586,10 @@ export function initBakeryMap() {
 export function destroyBakeryMap() {
   _bakeryInitGen++;
   window.__bakeryMapFocus = null;
-  if (_bakeryRO) { try { _bakeryRO.disconnect(); } catch (e) {} _bakeryRO = null; }
-  if (_bakeryMap) {
-    var container = null;
-    try { container = _bakeryMap.getContainer(); } catch (e) {}
-    try { _bakeryMap.remove(); } catch (e) {}
-    if (container) { try { delete container._leaflet_id; } catch (e) {} }
-    _bakeryMap = null;
-  }
+  _pendingFocus = null;
+  _stopBakeryWaiting();
+  if (_bakeryPager) { try { _bakeryPager.el.remove(); } catch (e) {} _bakeryPager = null; }
+  _bakeryCurrent = -1;
+  if (_bakeryMap) { try { _bakeryMap.remove(); } catch (e) {} _bakeryMap = null; }
   _bakeryMarkers = [];
 }

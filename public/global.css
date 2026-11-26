@@ -3067,19 +3067,21 @@ gmp-place-autocomplete::part(input):focus {
 .map-location-line:hover { opacity: 0.7; }
 
 /* Story credits */
+/* Two columns shared by every row, so all the names start on the same line.
+   The role column is as wide as the longest role, up to 55% of the box; a longer
+   role wraps onto a second line instead of squeezing the names. */
 .story-credits {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
+  display: grid;
+  grid-template-columns: fit-content(55%) minmax(0, 1fr);
+  column-gap: 0.875rem;
+  row-gap: 0.375rem;
+  align-items: baseline;
   border-top: 1px solid var(--border);
   padding-top: 1.25rem;
   margin-top: 1.25rem;
 }
-.story-credit-row {
-  display: flex;
-  align-items: baseline;
-  gap: 0.75rem;
-}
+.story-credits > .aside-label { grid-column: 1 / -1; }
+.story-credit-row { display: contents; }
 .story-credit-title {
   font-family: var(--font-cond);
   font-size: 0.65rem;
@@ -3087,8 +3089,6 @@ gmp-place-autocomplete::part(input):focus {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--p-35);
-  min-width: 72px;
-  flex-shrink: 0;
 }
 .story-credit-name {
   font-family: var(--font-body);
@@ -3107,3 +3107,90 @@ gmp-place-autocomplete::part(input):focus {
 img[data-align="left"] { float: left; margin: 0 1.5rem 1rem 0; }
 img[data-align="right"] { float: right; margin: 0 0 1rem 1.5rem; }
 img[data-align="center"] { display: block; margin: 0 auto 1rem; float: none; }
+
+/* ══════════════════════════════════════════════════════════════════
+   MAPS (MapLibre GL) — added 2026-11-26, replaces the Leaflet rules above.
+   MapLibre's own stylesheet is added to the page after this file, so these
+   rules are scoped under .maplibregl-map to win on specificity.
+══════════════════════════════════════════════════════════════════ */
+.maplibregl-map { font-family: var(--font-body); background: #171411; }
+
+/* Zoom buttons */
+.maplibregl-map .maplibregl-ctrl-group {
+  background: var(--surface-2);
+  border: 1px solid var(--border-md);
+  border-radius: 0.5rem;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+}
+.maplibregl-map .maplibregl-ctrl-group button { width: 2rem; height: 2rem; background-color: transparent; transition: background-color 0.18s; }
+.maplibregl-map .maplibregl-ctrl-group button + button { border-top: 1px solid var(--border); }
+.maplibregl-map .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1) brightness(0.92); }
+.maplibregl-map .maplibregl-ctrl-group button:not(:disabled):hover { background-color: rgba(242,237,230,0.12); }
+
+/* Credit line (required by the map data licence; keep it visible) */
+.maplibregl-map .maplibregl-ctrl-attrib { background: rgba(14,12,10,0.78); color: var(--p-50); font-size: 0.62rem; }
+.maplibregl-map .maplibregl-ctrl-attrib a { color: var(--p-70); }
+.maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact { border-radius: 999px; }
+.maplibregl-map .maplibregl-ctrl-attrib-button { filter: invert(1); opacity: 0.7; }
+
+/* Bakery card that opens from a pin */
+.maplibregl-map .kneed-ml-popup .maplibregl-popup-content {
+  background: var(--surface-2);
+  border: 1px solid var(--border-md);
+  border-radius: 0.875rem;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.55);
+  padding: 0;
+  width: 260px;
+  overflow: hidden;
+}
+.maplibregl-map .kneed-ml-popup .maplibregl-popup-tip { display: none; }
+.maplibregl-map .kneed-ml-popup .maplibregl-popup-close-button {
+  color: var(--parchment);
+  font-size: 1.1rem;
+  line-height: 1;
+  width: 1.75rem; height: 1.75rem;
+  margin: 0.4rem;
+  border-radius: 50%;
+  background: rgba(14,12,10,0.65);
+  z-index: 2;
+}
+.maplibregl-map .kneed-ml-popup .maplibregl-popup-close-button:hover { background: rgba(14,12,10,0.9); }
+
+.kneed-pin { line-height: 0; transition: opacity 0.3s ease; }
+
+/* Previous / next control for bakeries with several locations */
+.kneed-map-pager {
+  position: absolute; left: 10px; bottom: 10px; z-index: 3;
+  display: flex; align-items: center; gap: 0.15rem;
+  max-width: calc(100% - 20px - 2.5rem);
+  background: var(--surface-2);
+  border: 1px solid var(--border-md);
+  border-radius: 999px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  padding: 0.2rem;
+}
+.kneed-map-pager-btn {
+  flex: 0 0 auto;
+  width: 2rem; height: 2rem; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: none; border: none; color: var(--parchment); cursor: pointer;
+  transition: background 0.18s;
+}
+.kneed-map-pager-btn:hover { background: rgba(242,237,230,0.12); }
+.kneed-map-pager-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+.kneed-map-pager-label {
+  font-family: var(--font-cond);
+  font-size: 0.66rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--p-70);
+  padding: 0 0.35rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Shown in place of the map when the browser can't draw it */
+.kneed-map-unavailable { display: flex; align-items: center; justify-content: center; background: #171411; }
+.kneed-map-unavailable a {
+  font-family: var(--font-cond); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--parchment); border: 1px solid var(--border-md); border-radius: 999px; padding: 0.7rem 1.2rem; text-decoration: none;
+}
+.kneed-map-unavailable a:hover { border-color: var(--amber); color: var(--amber); }
