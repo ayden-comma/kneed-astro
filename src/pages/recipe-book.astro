@@ -105,10 +105,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     // Fetch metadata in parallel — only the slugs the user saved
     const [bakeryResult, articleResult] = await Promise.all([
       bakerySlugs.length > 0
-        ? supabase.from('bakeries_cms').select('slug, name, suburb, category, thumbnail').in('slug', bakerySlugs)
+        ? supabase.from('bakeries_cms').select('slug, name, suburb, category, thumbnail').in('slug', bakerySlugs).eq('published', true) // published only, see profile.astro
         : Promise.resolve({ data: [] }),
       articleSlugs.length > 0
-        ? supabase.from('articles_cms').select('slug, title, category, thumbnail').in('slug', articleSlugs)
+        ? supabase.from('articles_cms').select('slug, title, category, thumbnail').in('slug', articleSlugs).eq('published', true)
         : Promise.resolve({ data: [] }),
     ]);
 
