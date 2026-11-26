@@ -1,0 +1,121 @@
+---
+// Newsletter sign-up shown at the end of a bakery story, the warmest moment to ask:
+// the visitor has just watched or read a whole episode.
+//
+// OFF by default. Controlled by SHOW_EPISODE_SIGNUP in src/config/features.ts.
+// Before switching it on: run docs/migrations/2026-11-20-consent-source-episode-page.sql
+// (email_subscribers.consent_source has a CHECK constraint; 'episode_page' must be
+// allowed or every sign-up from this block fails).
+//
+// Copy is a DRAFT for the copy chat to approve; the confirmation line is the approved
+// holding-page one. Posts to the existing /api/newsletter-signup, so the welcome
+// email, unsubscribe link and rate limit all apply unchanged.
+interface Props { slug: string }
+const { slug } = Astro.props;
+---
+<section class="ep-signup wf-container" id="ep-signup" data-slug={slug} aria-labelledby="ep-signup-title">
+  <div class="ep-signup-card">
+    <div class="ep-signup-copy">
+      <div class="nl-eyebrow">New episodes</div>
+      <h2 class="ep-signup-title" id="ep-signup-title">Get each episode first</h2>
+      <p class="ep-signup-sub">One email per episode. Unsubscribe any time.</p>
+    </div>
+    <form class="ep-signup-form" id="ep-signup-form" novalidate>
+      <label class="sr-only" for="ep-signup-email">Email address</label>
+      <input type="email" id="ep-signup-email" class="nl-input" placeholder="Your email address" autocomplete="email" required />
+      <button type="submit" class="nl-btn" id="ep-signup-btn">Sign me up</button>
+      <div class="ep-signup-error" id="ep-signup-error" role="alert" hidden></div>
+    </form>
+    <p class="ep-signup-done" id="ep-signup-done" role="status" hidden>Welcome to (K)NEED</p>
+  </div>
+</section>
+
+<style>
+  .ep-signup{padding-top:clamp(1.5rem,3vw,2.5rem);padding-bottom:clamp(1rem,2vw,1.5rem);}
+  .ep-signup-card{
+    display:grid;gap:1.5rem;align-items:center;
+    background:var(--surface);border:1px solid var(--border-md);border-radius:14px;
+    padding:clamp(1.5rem,3vw,2.25rem);
+  }
+  @media(min-width:768px){.ep-signup-card{grid-template-columns:1.1fr 0.9fr;}}
+  .ep-signup-title{
+    font-family:var(--font-display);font-weight:200;font-size:clamp(1.2rem,2.2vw,1.7rem);
+    letter-spacing:0.08em;text-transform:uppercase;line-height:1.2;color:var(--parchment);margin:0;
+  }
+  .ep-signup-sub{margin:0.6rem 0 0;font-size:0.875rem;font-weight:300;color:var(--p-50);line-height:1.6;}
+  .ep-signup-form{display:flex;flex-direction:column;gap:0.75rem;}
+  .ep-signup-error{color:#e8a39b;font-size:0.8rem;}
+  .ep-signup-done{
+    grid-column:1/-1;margin:0;text-align:center;
+    font-family:var(--font-display);font-weight:200;font-size:clamp(1.1rem,2vw,1.5rem);
+    letter-spacing:0.1em;text-transform:uppercase;color:var(--parchment);
+  }
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+</style>
+
+<script>
+  import { supabase } from '../lib/supabase';
+
+  const DONE_KEY = 'kneed_nl_done';
+
+  function init() {
+    const section = document.getElementById('ep-signup');
+    const form    = document.getElementById('ep-signup-form') as HTMLFormElement | null;
+    const emailEl = document.getElementById('ep-signup-email') as HTMLInputElement | null;
+    const btn     = document.getElementById('ep-signup-btn') as HTMLButtonElement | null;
+    const errEl   = document.getElementById('ep-signup-error');
+    const doneEl  = document.getElementById('ep-signup-done');
+    if (!section || !form || !emailEl || !btn || !errEl || !doneEl) return;
+    if (section.dataset.bound === '1') return;
+    section.dataset.bound = '1';
+
+    // Someone who already signed up in this browser doesn't need asking again.
+    try { if (localStorage.getItem(DONE_KEY) === '1') { section.hidden = true; return; } } catch { /* storage blocked: show the form */ }
+
+    const showError = (msg: string) => { errEl.textContent = msg; errEl.hidden = false; };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errEl.hidden = true;
+      const email = emailEl.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError("That email doesn't look right. Check it and try again."); return; }
+
+      const original = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Signing up…';
+      try {
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        // Signed-in visitors: pass the session so the subscription links to their account.
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session) headers['Authorization'] = `Bearer ${session.access_token}`;
+        } catch { /* signed out is fine */ }
+
+        const res = await fetch('/api/newsletter-signup', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ email, consent_source: 'episode_page' }),
+        });
+        const data = await res.json().catch(() => ({})) as { error?: string };
+        if (!res.ok) { showError(data.error || 'Something went wrong. Please try again.'); return; }
+
+        form.hidden = true;
+        const copy = section.querySelector<HTMLElement>('.ep-signup-copy');
+        if (copy) copy.hidden = true;
+        doneEl.hidden = false;
+        try { localStorage.setItem(DONE_KEY, '1'); } catch { /* ignore */ }
+        // GA4 only exists after cookie consent; no consent, no event.
+        const w = window as unknown as { gtag?: (...a: unknown[]) => void };
+        w.gtag?.('event', 'newsletter_signup', { method: 'episode_page', bakery_slug: section.dataset.slug || '' });
+      } catch {
+        showError('Network error. Please try again.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = original;
+      }
+    });
+  }
+
+  init();
+  document.addEventListener('astro:page-load', init);
+</script>

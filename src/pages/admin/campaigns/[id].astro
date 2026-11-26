@@ -93,7 +93,12 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
       <button class="admin-btn admin-btn-primary" id="btn-save" type="button">Save draft</button>
       <button class="admin-btn admin-btn-ghost" id="btn-preview" type="button">Preview</button>
       <button class="admin-btn admin-btn-ghost" id="btn-test" type="button">Send test to me</button>
-      <button class="admin-btn admin-btn-primary" id="btn-live" type="button">Send to all subscribers</button>
+      <button class="admin-btn admin-btn-primary" id="btn-live" type="button">Send…</button>
+      <label for="send-audience" style="font-size:0.82rem;color:var(--p-70);margin-left:0.25rem;">to</label>
+      <select class="admin-form-input" id="send-audience" style="max-width:17rem;">
+        <option value="all">All subscribers</option>
+        <option value="non_members">Subscribed, not members</option>
+      </select>
     </div>
     <div id="inline-status" style="margin-top:0.75rem; font-size:0.9rem; line-height:1.6;"></div>
 
@@ -580,22 +585,28 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
   // ── Send to all (in-page confirm showing the live recipient count) ──
   async function startLive() {
     const saved = await doSave(); if (!saved) return;
+    // Read the audience once and carry it through to the send, so the number confirmed
+    // is the audience emailed even if the dropdown is changed while the prompt is open.
+    const audience = (el('send-audience') as unknown as HTMLSelectElement).value === 'non_members' ? 'non_members' : 'all';
+    const who = audience === 'non_members' ? 'subscriber without an account' : 'subscriber';
+    const whoPlural = audience === 'non_members' ? 'subscribers without an account' : 'subscribers';
     setInline('Checking subscribers…');
     let count = 0;
     try {
-      const data = await postSend({ mode: 'count' });
+      const data = await postSend({ mode: 'count', audience });
       if (!data.ok) { setInline(data.error || 'Could not get subscriber count.', ERR_COLOR); return; }
       count = data.subscriberCount ?? 0;
     } catch { setInline('Network error.', ERR_COLOR); return; }
+    if (count === 0) { setInline('Nobody in that audience to send to.', ERR_COLOR); return; }
 
     const box = el('inline-status');
     box.style.color = '';
-    box.innerHTML = `<span>This will email ${count} subscriber${count === 1 ? '' : 's'}. This cannot be undone.</span>`;
+    box.innerHTML = `<span>This will email ${count} ${count === 1 ? who : whoPlural}. This cannot be undone.</span>`;
     const confirmBtn = document.createElement('button');
     confirmBtn.className = 'admin-btn admin-btn-primary';
     confirmBtn.textContent = 'Confirm send';
     confirmBtn.style.margin = '0 0 0 0.5rem';
-    confirmBtn.addEventListener('click', doLive);
+    confirmBtn.addEventListener('click', () => doLive(audience));
     const cancelBtn = document.createElement('button');
     cancelBtn.className = 'admin-btn admin-btn-ghost';
     cancelBtn.textContent = 'Cancel';
@@ -605,10 +616,10 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
     box.appendChild(cancelBtn);
   }
 
-  async function doLive() {
+  async function doLive(audience: 'all' | 'non_members') {
     setInline('Sending…');
     try {
-      const data = await postSend({ id: campaignId, mode: 'live' });
+      const data = await postSend({ id: campaignId, mode: 'live', audience });
       if (data.ok) {
         let txt = 'Sent to ' + (data.recipientCount ?? 0) + ' subscribers';
         if (data.failedChunks && data.failedChunks > 0) txt += ' (' + data.failedChunks + ' batch(es) failed — check logs)';

@@ -1,0 +1,242 @@
+---
+// SECURITY: Keep this page a client-fetched shell. Do NOT fetch or render data server-side here — there is no server-side auth gate (session lives in localStorage, not cookies). Data is loaded client-side after adminCheck verifies admin role. Server-rendering data here would leak it to unauthenticated visitors.
+//
+// Share kit: what a featured bakery needs on release day so their own customers find
+// the episode. A tracked link, a QR code for a counter card, and ready-to-paste words.
+// Nothing is stored or sent from here; it only builds links and text in the browser.
+// UTM values follow the convention in the project doc claude/local-seo-decisions.md.
+export const prerender = false;
+import AdminLayout from '../../layouts/AdminLayout.astro';
+---
+
+<AdminLayout title="Share kit" activePage="share-kit">
+  <div class="admin-page-header">
+    <h1 class="admin-page-title">Share kit</h1>
+  </div>
+
+  <div class="admin-section">
+    <p style="color:var(--p-70);font-size:0.9rem;max-width:44rem;margin:0 0 1.25rem;">
+      Pick an episode to get everything the bakery needs to share it: a tracked link, a QR code for the counter, and words they can paste. Visits from these show up in Google Analytics under the source <strong>bakery</strong>.
+    </p>
+    <div id="admin-msg" class="admin-msg"></div>
+    <label class="admin-form-label" for="kit-bakery">Episode</label>
+    <select class="admin-form-input" id="kit-bakery" style="max-width:26rem;">
+      <option value="">Loading…</option>
+    </select>
+  </div>
+
+  <div id="kit-body" hidden>
+    <div class="admin-section">
+      <h2 class="kit-h2">1. Links</h2>
+      <div class="kit-row">
+        <label class="admin-form-label" for="kit-link-social">For the bakery's posts and bio</label>
+        <div class="kit-copy">
+          <input class="admin-form-input" id="kit-link-social" readonly />
+          <button class="admin-btn admin-btn-ghost" data-copy="kit-link-social">Copy</button>
+        </div>
+      </div>
+      <div class="kit-row">
+        <label class="admin-form-label" for="kit-link-qr">Inside the QR code (counter card)</label>
+        <div class="kit-copy">
+          <input class="admin-form-input" id="kit-link-qr" readonly />
+          <button class="admin-btn admin-btn-ghost" data-copy="kit-link-qr">Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-section">
+      <h2 class="kit-h2">2. Counter card</h2>
+      <div class="kit-card-wrap">
+        <div class="kit-card" id="kit-card">
+          <img class="kit-card-logo" src="/images/kneed-wordmark-cream.svg" alt="(K)NEED" />
+          <div class="kit-card-eyebrow" id="kit-card-eyebrow"></div>
+          <div class="kit-card-name" id="kit-card-name"></div>
+          <div class="kit-card-qr" id="kit-card-qr"></div>
+          <div class="kit-card-cta">Scan to watch</div>
+          <div class="kit-card-url">kneed.tv</div>
+        </div>
+        <div class="kit-card-actions">
+          <button class="admin-btn admin-btn-primary" id="kit-print">Print card</button>
+          <button class="admin-btn admin-btn-ghost" id="kit-qr-png">Download QR (PNG)</button>
+          <button class="admin-btn admin-btn-ghost" id="kit-qr-svg">Download QR (SVG)</button>
+          <p style="color:var(--p-50);font-size:0.8rem;max-width:18rem;margin:0.5rem 0 0;">Print card prints just the card, at A6. Test the QR with your phone before sending it to print.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-section">
+      <h2 class="kit-h2">3. Words to paste</h2>
+      <p style="color:var(--p-50);font-size:0.8rem;margin:0 0 0.75rem;">Drafts. Edit freely before copying; nothing here is saved.</p>
+      <div class="kit-row">
+        <label class="admin-form-label" for="kit-post">A post for the bakery's socials</label>
+        <textarea class="admin-form-input" id="kit-post" rows="4"></textarea>
+        <button class="admin-btn admin-btn-ghost" data-copy="kit-post" style="margin-top:0.5rem;">Copy</button>
+      </div>
+      <div class="kit-row">
+        <label class="admin-form-label" for="kit-note">A note from you to the bakery</label>
+        <textarea class="admin-form-input" id="kit-note" rows="9"></textarea>
+        <button class="admin-btn admin-btn-ghost" data-copy="kit-note" style="margin-top:0.5rem;">Copy</button>
+      </div>
+    </div>
+  </div>
+</AdminLayout>
+
+<style is:global>
+  .kit-h2{font-family:var(--font-cond,inherit);font-size:0.8rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--p-70);margin:0 0 1rem;font-weight:600;}
+  .kit-row{margin-bottom:1.1rem;max-width:44rem;}
+  .kit-copy{display:flex;gap:0.5rem;}
+  .kit-copy input{flex:1;min-width:0;font-size:0.82rem;}
+  .kit-card-wrap{display:flex;gap:2rem;flex-wrap:wrap;align-items:flex-start;}
+  .kit-card{
+    width:105mm;max-width:100%;aspect-ratio:105/148;background:#0E0C0A;color:#F2EDE6;border-radius:8px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:9mm 8mm;gap:3.2mm;
+  }
+  .kit-card-logo{width:58%;height:auto;margin-bottom:2mm;}
+  .kit-card-eyebrow{font-family:'Archivo Narrow','Arial Narrow',Arial,sans-serif;font-weight:600;font-size:10pt;letter-spacing:0.28em;text-transform:uppercase;color:#E0A862;}
+  .kit-card-name{font-family:'Josefin Sans','Century Gothic',Futura,Arial,sans-serif;font-weight:300;font-size:17pt;letter-spacing:0.1em;text-transform:uppercase;line-height:1.2;}
+  .kit-card-qr{background:#F2EDE6;padding:4mm;border-radius:3mm;width:56%;margin:2mm 0;}
+  .kit-card-qr svg{display:block;width:100%;height:auto;}
+  .kit-card-cta{font-family:'Archivo Narrow','Arial Narrow',Arial,sans-serif;font-weight:600;font-size:11pt;letter-spacing:0.24em;text-transform:uppercase;}
+  .kit-card-url{font-family:'Archivo Narrow','Arial Narrow',Arial,sans-serif;font-size:9pt;letter-spacing:0.2em;text-transform:uppercase;color:#C4BAAE;}
+  .kit-card-actions{display:flex;flex-direction:column;gap:0.6rem;align-items:flex-start;}
+  @media print{
+    @page{size:A6 portrait;margin:0;}
+    body *{visibility:hidden!important;}
+    #kit-card,#kit-card *{visibility:visible!important;}
+    #kit-card{position:fixed;inset:0;width:100%;height:100%;max-width:none;border-radius:0;aspect-ratio:auto;
+      -webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  }
+</style>
+
+<script>
+  import qrcode from 'qrcode-generator';
+  import { supabase } from '../../lib/supabase';
+
+  type Bakery = { id: string; name: string; slug: string; suburb: string | null; episode_number: number | null; published: boolean };
+
+  const SITE = 'https://kneed.tv';
+  // The canonical positioning line (brand book). Never reword.
+  const POSITIONING = 'a cultural and culinary exploration of bread and pastry, told through the bakers who live it';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const select = document.getElementById('kit-bakery') as unknown as HTMLSelectElement;
+  const body   = $('kit-body');
+  const msg    = $('admin-msg');
+
+  let bakeries: Bakery[] = [];
+  let current: Bakery | null = null;
+  let qrModules: boolean[][] = [];
+
+  function showMsg(text: string, type: 'error' | 'success') {
+    msg.textContent = text;
+    msg.className = `admin-msg admin-msg-${type} is-visible`;
+    setTimeout(() => msg.classList.remove('is-visible'), 3000);
+  }
+
+  const epLabel = (b: Bakery) => b.episode_number ? 'Episode ' + String(b.episode_number).padStart(2, '0') : 'New episode';
+  // utm_campaign follows the locked convention: ep01-<slug> (or just the slug with no number).
+  const campaign = (b: Bakery) => (b.episode_number ? 'ep' + String(b.episode_number).padStart(2, '0') + '-' : '') + b.slug;
+  const link = (b: Bakery, medium: 'social' | 'qr') =>
+    `${SITE}/bakeries/${encodeURIComponent(b.slug)}?utm_source=bakery&utm_medium=${medium}&utm_campaign=${encodeURIComponent(campaign(b))}`;
+
+  function buildQr(text: string): boolean[][] {
+    const qr = qrcode(0, 'M'); // auto size, medium error correction: survives a scuffed counter card
+    qr.addData(text);
+    qr.make();
+    const n = qr.getModuleCount();
+    return Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => qr.isDark(r, c)));
+  }
+
+  // Quiet zone of 4 modules is part of the QR spec; without it some phones won't lock on.
+  function qrSvg(mods: boolean[][], fg = '#0E0C0A', bg = '#F2EDE6'): string {
+    const q = 4, n = mods.length, size = n + q * 2;
+    let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (mods[r][c]) d += `M${c + q} ${r + q}h1v1h-1z`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="${bg}"/><path d="${d}" fill="${fg}"/></svg>`;
+  }
+
+  function download(name: string, blob: Blob) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function render() {
+    if (!current) { body.hidden = true; return; }
+    const b = current;
+    const social = link(b, 'social');
+    const qrLink = link(b, 'qr');
+    ($('kit-link-social') as unknown as HTMLInputElement).value = social;
+    ($('kit-link-qr') as unknown as HTMLInputElement).value = qrLink;
+
+    $('kit-card-eyebrow').textContent = epLabel(b);
+    $('kit-card-name').textContent = b.name;
+    qrModules = buildQr(qrLink);
+    $('kit-card-qr').innerHTML = qrSvg(qrModules);
+
+    const ep = epLabel(b).toLowerCase();
+    ($('kit-post') as unknown as HTMLTextAreaElement).value =
+      `We're ${ep} of (K)NEED: ${POSITIONING}.\n\nWatch it here: ${social}`;
+    ($('kit-note') as unknown as HTMLTextAreaElement).value =
+      `Hi,\n\nYour episode of (K)NEED is live: ${SITE}/bakeries/${b.slug}\n\n` +
+      `If you'd like to share it, here's a link for your posts and bio:\n${social}\n\n` +
+      `There's also a small card with a QR code for your counter, attached. Thank you for letting us in.\n`;
+    body.hidden = false;
+  }
+
+  async function load() {
+    const { data, error } = await supabase
+      .from('bakeries_cms')
+      .select('id, name, slug, suburb, episode_number, published')
+      .order('episode_number', { ascending: true, nullsFirst: false });
+    if (error) { select.innerHTML = '<option value="">Could not load bakeries</option>'; showMsg(error.message, 'error'); return; }
+    bakeries = (data ?? []) as Bakery[];
+    select.innerHTML = '<option value="">Choose an episode…</option>';
+    for (const b of bakeries) {
+      const o = document.createElement('option');
+      o.value = b.id;
+      o.textContent = (b.episode_number ? 'Ep. ' + String(b.episode_number).padStart(2, '0') + ' · ' : '') + b.name + (b.published ? '' : ' (draft)');
+      select.appendChild(o);
+    }
+  }
+
+  select.addEventListener('change', () => {
+    current = bakeries.find(b => b.id === select.value) ?? null;
+    render();
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const el = document.getElementById(btn.dataset.copy!) as HTMLInputElement | HTMLTextAreaElement | null;
+      if (!el) return;
+      const old = btn.textContent;
+      try { await navigator.clipboard.writeText(el.value); btn.textContent = 'Copied'; }
+      catch { el.select(); btn.textContent = 'Selected: press Cmd+C'; } // clipboard blocked: leave it selected
+      setTimeout(() => { btn.textContent = old; }, 1800);
+    });
+  });
+
+  $('kit-print').addEventListener('click', () => window.print());
+
+  $('kit-qr-svg').addEventListener('click', () => {
+    if (!current) return;
+    download(`kneed-qr-${current.slug}.svg`, new Blob([qrSvg(qrModules, '#000000', '#ffffff')], { type: 'image/svg+xml' }));
+  });
+
+  $('kit-qr-png').addEventListener('click', () => {
+    if (!current) return;
+    const q = 4, n = qrModules.length, scale = Math.ceil(1200 / (n + q * 2)), size = (n + q * 2) * scale;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = '#000000';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qrModules[r][c]) ctx.fillRect((c + q) * scale, (r + q) * scale, scale, scale);
+    const slug = current.slug;
+    canvas.toBlob(blob => { if (blob) download(`kneed-qr-${slug}.png`, blob); }, 'image/png');
+  });
+
+  load();
+</script>

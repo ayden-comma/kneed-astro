@@ -6,7 +6,8 @@ import { withDraft, getDraft, readLocations } from '../../lib/cmsDraft';
 import { verifyPreview } from '../../lib/previewToken';
 import { createClient } from '@supabase/supabase-js';
 import { env } from 'cloudflare:workers';
-import { HIDE_MAP } from '../../config/features';
+import { HIDE_MAP, SHOW_EPISODE_SIGNUP } from '../../config/features';
+import EpisodeSignup from '../../components/EpisodeSignup.astro';
 import { bakeryLd, videoObjectLd, breadcrumbLd } from '../../lib/structuredData';
 
 export const prerender = false;
@@ -377,6 +378,8 @@ const jsonLd: unknown[] = [
 
       </article>
     </div>
+
+    {SHOW_EPISODE_SIGNUP && <EpisodeSignup slug={data.slug} />}
 
     <!-- COMMENTS SECTION -->
     <section class="comments-section wf-container" data-slug={data.slug}>

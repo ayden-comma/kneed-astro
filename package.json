@@ -25,6 +25,8 @@
     "@tiptap/starter-kit": "^3.24.0",
     "astro": "^6.4.2",
     "cloudinary": "^2.10.0",
+    "leaflet": "1.9.4",
+    "qrcode-generator": "2.0.4",
     "typescript": "^6.0.3"
   },
   "devDependencies": {

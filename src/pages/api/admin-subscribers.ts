@@ -49,7 +49,7 @@ export const GET: APIRoute = async ({ request }) => {
     // looks up newsletter status (subscriptions are email-keyed).
     const memberIds = new Set<string>();
     for (let from = 0; ; from += PAGE) {
-      const { data, error } = await svc.from('profiles').select('id').range(from, from + PAGE - 1);
+      const { data, error } = await svc.from('profiles').select('id').is('deleted_at', null).range(from, from + PAGE - 1); // deleted accounts are anonymised in place, not members
       if (error) { console.error('[admin-subscribers] profiles load failed:', error.message); break; }
       for (const p of data ?? []) memberIds.add((p as { id: string }).id);
       if (!data || data.length < PAGE) break;

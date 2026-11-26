@@ -6,10 +6,12 @@ import { SITE_URL } from '../../lib/structuredData';
 import { renderCampaignEmail, renderCampaignText, htmlToPlainText, markdownToEmailHtml, tiptapToEmailHtml } from '../../emails/campaign';
 // Reuse the episode broadcast's sender identity — no new email dependency.
 import { EPISODE_FROM, EPISODE_REPLY_TO } from '../../emails/episode-alert';
+import { loadRecipients, parseAudience } from '../../lib/subscribers';
 
 export const prerender = false;
 
-type Body = { id?: string; mode?: 'test' | 'live' | 'count' | 'preview' };
+// audience: 'all' (default) or 'non_members' (subscribed people without an account).
+type Body = { id?: string; mode?: 'test' | 'live' | 'count' | 'preview'; audience?: string };
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 const RESEND_BATCH_ENDPOINT = 'https://api.resend.com/emails/batch';
@@ -28,6 +30,7 @@ export const POST: APIRoute = async ({ request }) => {
 
     const id = typeof body.id === 'string' ? body.id.trim() : '';
     const mode = body.mode;
+    const audience = parseAudience(body.audience);
     if (mode !== 'test' && mode !== 'live' && mode !== 'count' && mode !== 'preview') {
       return json(400, { error: "mode must be 'test', 'live', 'count', or 'preview'" });
     }
@@ -65,11 +68,14 @@ export const POST: APIRoute = async ({ request }) => {
 
     // ── COUNT: subscriber count only (no campaign load, no send) ──
     if (mode === 'count') {
-      const { count } = await svc
-        .from('email_subscribers')
-        .select('*', { count: 'exact', head: true })
-        .eq('status', 'subscribed');
-      return json(200, { ok: true, mode: 'count', subscriberCount: count ?? 0 });
+      // Counted with the same loader the live send uses, so the number on the confirm
+      // prompt is exactly who will be emailed.
+      const { recipients: counted, error: countErr } = await loadRecipients(svc, audience);
+      if (countErr) {
+        console.error('[admin-campaign-send] count failed:', countErr);
+        return json(500, { ok: false, error: 'Could not count recipients' });
+      }
+      return json(200, { ok: true, mode: 'count', audience, subscriberCount: counted.length });
     }
 
     // ── Load the campaign ──
@@ -144,17 +150,14 @@ export const POST: APIRoute = async ({ request }) => {
       return json(400, { ok: false, error: `Placeholder text still in the email: ${leftover[0]}. Replace it before sending to everyone.` });
     }
 
-    const { data: subs, error: subsErr } = await svc
-      .from('email_subscribers')
-      .select('email, unsubscribe_token')
-      .eq('status', 'subscribed');
-
+    const { recipients, error: subsErr } = await loadRecipients(svc, audience);
     if (subsErr) {
-      console.error('[admin-campaign-send] subscriber load failed:', subsErr.message);
+      console.error('[admin-campaign-send] subscriber load failed:', subsErr);
       return json(500, { ok: false, error: 'Failed to load subscribers' });
     }
-
-    const recipients = (subs ?? []) as { email: string; unsubscribe_token: string }[];
+    if (recipients.length === 0) {
+      return json(400, { ok: false, error: 'Nobody in that audience to send to.' });
+    }
 
     const emailObjects = recipients.map((sub) => {
       // Visible in-email link → confirm page. One-click header → API endpoint (RFC 8058).
@@ -194,6 +197,7 @@ export const POST: APIRoute = async ({ request }) => {
     return json(200, {
       ok: true,
       mode: 'live',
+      audience,
       recipientCount: recipients.length,
       chunks,
       failedChunks,

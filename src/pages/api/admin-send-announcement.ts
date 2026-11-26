@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { env } from 'cloudflare:workers';
 import { requireAdmin } from '../../lib/requireAdmin';
 import { SITE_URL } from '../../lib/structuredData';
+import { loadRecipients } from '../../lib/subscribers';
 import {
   renderEpisodeEmail,
   renderEpisodeText,
@@ -173,17 +174,13 @@ export const POST: APIRoute = async ({ request }) => {
       return json(200, { ok: false, alreadyAnnounced: true, announcedAt: bakery.announced_at });
     }
 
-    const { data: subs, error: subsErr } = await svc
-      .from('email_subscribers')
-      .select('email, unsubscribe_token')
-      .eq('status', 'subscribed');
-
+    // Paged loader: a single request stops at 1,000 rows, which would have silently
+    // skipped everyone past the first thousand subscribers.
+    const { recipients, error: subsErr } = await loadRecipients(svc, 'all');
     if (subsErr) {
-      console.error('[admin-send-announcement] subscriber load failed:', subsErr.message);
+      console.error('[admin-send-announcement] subscriber load failed:', subsErr);
       return json(500, { ok: false, error: 'Failed to load subscribers' });
     }
-
-    const recipients = (subs ?? []) as { email: string; unsubscribe_token: string }[];
 
     const emailObjects = recipients.map((sub) => {
       // Visible in-email link → confirm page. One-click header → API endpoint (RFC 8058).

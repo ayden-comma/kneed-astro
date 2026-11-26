@@ -9,7 +9,9 @@ export const prerender = false;
 
 const ALLOWED_FIELDS = new Set(['email', 'consent_source']);
 const MAX_EMAIL = 254;
-const CONSENT_SOURCES = new Set(['homepage_form', 'signup_prompt', 'signup_form']);
+// 'episode_page' (EpisodeSignup.astro) needs the DB CHECK widened first:
+// docs/migrations/2026-11-20-consent-source-episode-page.sql
+const CONSENT_SOURCES = new Set(['homepage_form', 'signup_prompt', 'signup_form', 'episode_page']);
 
 function isEmailish(s: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
