@@ -70,6 +70,12 @@ export const POST: APIRoute = async ({ request }) => {
         deleted_at:              nowIso,
       })
       .eq('id', id);
+    // Age range lives in columns added on 2026-11-26. Cleared in its own best-effort
+    // step so this route still works if that migration has not been run yet.
+    {
+      const { error: ageErr } = await svc.from('profiles').update({ age_range: null, age_range_set_at: null }).eq('id', id);
+      if (ageErr) console.warn('[admin-delete-member] age_range clear skipped:', ageErr.message);
+    }
     if (anonErr) {
       console.error('[admin-delete-member] step 2 (anonymize) failed:', anonErr.message);
       return json(500, { ok: false, errors: [`anonymize: ${anonErr.message}`] });

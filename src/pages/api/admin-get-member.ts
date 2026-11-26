@@ -23,7 +23,9 @@ export const GET: APIRoute = async ({ request }) => {
 
     const { data: profile, error } = await svc
       .from('profiles')
-      .select('id, display_name, username, bio, role, created_at, date_of_birth, gender, location, demographics_consent, deleted_at')
+      // '*' so age_range / age_range_set_at come back once their migration has run,
+      // without this route failing before it has.
+      .select('*')
       .eq('id', id)
       .maybeSingle();
     if (error) {

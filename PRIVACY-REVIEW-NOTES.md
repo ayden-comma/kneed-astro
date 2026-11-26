@@ -69,7 +69,9 @@ Reference: [Meta Pixel autoConfig documentation](https://developers.facebook.com
 
 The live Data Retention section contains only the demographic data deletion sentence:
 
-> Demographic data (date of birth, gender, location) is deleted immediately when you withdraw consent via the Edit Profile page.
+> Demographic data (age range, gender, suburb) is deleted immediately when you withdraw consent via the Edit Profile page.
+
+(Updated 2026-11-26: date of birth is no longer collected; an age range is, and old dates of birth are converted and deleted by `docs/migrations/2026-11-26-age-range.sql`.)
 
 No broader retention periods are defined or enforced in the current codebase. The placeholder `[REVIEWER: advise retention periods — no policy currently defined]` was removed from the live page to avoid surfacing an unresolved advisory to users. A legal adviser should define retention periods for: account data (email, name, profile photo), activity data (comments, ratings, saves), bakery submissions, and newsletter signups (`newsletter_signups` — email address + IP) before a formal privacy review.
 

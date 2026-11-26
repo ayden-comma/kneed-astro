@@ -43,7 +43,7 @@ const PRELAUNCH_NAME      = '(K)NEED.'; // small label, never display size: the 
 const POSITIONING_LINE    = 'A cultural and culinary exploration of bread and pastry, told through the bakers who live it.'; // canonical, never reword
 const PRELAUNCH_POSTER    = 'https://kneed.tv/images/kneed-teaser-poster-V2.jpeg'; // /images/ bypasses the gate
 const PRELAUNCH_CTA_URL   = 'https://www.youtube.com/watch?v=8jPdhh_dZkI';
-const PRELAUNCH_CAPTION   = 'Episode 01 &middot; December';
+const PRELAUNCH_CAPTION   = 'Episode 01 &middot; 1 December'; // date locked 2026-11-26 (Ayden)
 const PRELAUNCH_CTA_LABEL = 'Watch the teaser&nbsp;&middot;&nbsp;1:45'; // nbsp: never strand the runtime on its own line
 const PRELAUNCH_SIGNOFF   = 'See you in the kitchen.';
 const PRELAUNCH_FOOTER    = 'You&rsquo;re getting this because you signed up at kneed.tv.';

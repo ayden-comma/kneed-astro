@@ -25,7 +25,7 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
         <div><div class="admin-form-label">Joined</div><div id="m-joined" style="color:var(--p-70);">—</div></div>
         <div><div class="admin-form-label">Bio</div><div id="m-bio" style="color:var(--p-70);">—</div></div>
         <div><div class="admin-form-label">Newsletter</div><div id="m-subscriber" style="color:var(--p-70);">—</div></div>
-        <div id="m-dob-wrap" style="display:none;"><div class="admin-form-label">Date of Birth</div><div id="m-dob" style="color:var(--p-70);">—</div></div>
+        <div id="m-dob-wrap" style="display:none;"><div class="admin-form-label">Age range</div><div id="m-dob" style="color:var(--p-70);">—</div></div>
         <div id="m-gender-wrap" style="display:none;"><div class="admin-form-label">Gender</div><div id="m-gender" style="color:var(--p-70);">—</div></div>
         <div id="m-location-wrap" style="display:none;"><div class="admin-form-label">Location</div><div id="m-location" style="color:var(--p-70);">—</div></div>
       </div>
@@ -81,6 +81,7 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
 
 <script>
   import { supabase } from '../../../lib/supabase';
+  import { currentAgeRange, AGE_RANGE_LABELS } from '../../../lib/ageRange';
 
   const memberId = window.location.pathname.split('/').filter(Boolean).pop() ?? '';
 
@@ -109,6 +110,7 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
       id: string; display_name: string | null; username: string | null; bio: string | null;
       role: string; created_at: string; date_of_birth: string | null; gender: string | null;
       location: string | null; demographics_consent: boolean | null; deleted_at: string | null;
+      age_range?: string | null; age_range_set_at?: string | null;
     };
     email: string | null;
     subscriberStatus: string | null;
@@ -142,7 +144,9 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
     el('m-subscriber').textContent = data.subscriberStatus === 'subscribed' ? 'Subscribed'
       : data.subscriberStatus === 'unsubscribed' ? 'Unsubscribed' : 'Not subscribed';
 
-    if (p.date_of_birth) { el('m-dob-wrap').style.display = ''; el('m-dob').textContent = p.date_of_birth; }
+    // Age range, aged to today (see lib/ageRange.ts). Date of birth is no longer collected.
+    const ageNow = currentAgeRange(p.age_range, p.age_range_set_at);
+    if (ageNow) { el('m-dob-wrap').style.display = ''; el('m-dob').textContent = AGE_RANGE_LABELS[ageNow]; }
     if (p.gender)        { el('m-gender-wrap').style.display = ''; el('m-gender').textContent = p.gender; }
     if (p.location)      { el('m-location-wrap').style.display = ''; el('m-location').textContent = p.location; }
 

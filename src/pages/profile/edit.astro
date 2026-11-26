@@ -1,6 +1,7 @@
 ---
 export const prerender = false;
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { AGE_RANGES, AGE_RANGE_LABELS, GENDER_OPTIONS } from '../../lib/ageRange';
 ---
 
 <BaseLayout title="Edit Profile" description="Edit your (K)Need profile." robots="noindex, follow">
@@ -39,27 +40,29 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         </div>
 
         <div style="border-top:1px solid var(--border); padding-top:1.5rem;">
-          <div class="wf-eyebrow" style="margin-bottom:1.25rem;">Optional Information</div>
+          <div class="wf-eyebrow" style="margin-bottom:0.5rem;">About you (optional)</div>
+          <!-- DRAFT wording, for the copy chat to approve. -->
+          <p style="font-size:0.875rem; font-weight:300; color:var(--p-50); line-height:1.6; margin:0 0 1.25rem;">Helps us understand who's watching. Only ever used in totals, never shown on your profile.</p>
 
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; margin-bottom:1.25rem;">
+          <div class="form-row" style="margin-bottom:1.25rem;">
             <div class="form-field">
-              <label class="form-label" for="f-dob">Date of Birth</label>
-              <input class="form-input" type="date" id="f-dob" />
+              <label class="form-label" for="f-age-range">Age</label>
+              <select class="form-input form-select" id="f-age-range">
+                <option value="">Rather not say</option>
+                {AGE_RANGES.map((r) => <option value={r}>{AGE_RANGE_LABELS[r]}</option>)}
+              </select>
             </div>
             <div class="form-field">
               <label class="form-label" for="f-gender">Gender</label>
-              <input class="form-input" type="text" id="f-gender" list="gender-options" placeholder="e.g. Female, Male, Non-binary" />
-              <datalist id="gender-options">
-                <option value="Male" />
-                <option value="Female" />
-                <option value="Non-binary" />
-                <option value="Prefer not to say" />
-              </datalist>
+              <select class="form-input form-select" id="f-gender">
+                <option value="">Rather not say</option>
+                {GENDER_OPTIONS.map((g) => <option value={g}>{g}</option>)}
+              </select>
             </div>
           </div>
 
           <div class="form-field">
-            <label class="form-label" for="location-input">Location / Suburb</label>
+            <label class="form-label" for="location-input">Suburb</label>
             <div style="position:relative;">
               <input
                 type="text"
@@ -142,8 +145,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
           <label id="consent-label" style="display:flex; gap:0.875rem; align-items:flex-start; cursor:pointer;">
             <input type="checkbox" id="f-demographics-consent" style="width:1.125rem; height:1.125rem; margin-top:0.2rem; accent-color:var(--amber); flex-shrink:0; cursor:pointer;" />
             <span style="font-size:0.875rem; font-weight:300; color:var(--p-50); line-height:1.65;">
-              I consent to (K)Need collecting and using my demographic data (age, gender, location) for anonymous site analytics.
-              This data will never be sold or shared individually. You can withdraw consent at any time.
+              <span style="display:block; color:var(--parchment); font-weight:400;">Use my answers in (K)NEED's audience stats</span>
+              Untick this, or clear your answers, and they're deleted straight away.
             </span>
           </label>
         </div>
@@ -183,6 +186,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
 <script>
   import { supabase } from '../../lib/supabase';
+  import { currentAgeRange, isAgeRange, GENDER_OPTIONS } from '../../lib/ageRange';
 
   const loadingEl = document.getElementById('edit-loading')!;
   const wrapEl    = document.getElementById('edit-wrap')!;
@@ -201,6 +205,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
   }
 
   let _initialConsent = false;
+  let _hasAgeColumns  = false; // false until the age_range migration has run
+  let _loadedAgeRange = '';    // the (aged) bracket shown when the form opened
+  const ageSelect    = field('f-age-range') as unknown as HTMLSelectElement;
+  const genderSelect = field('f-gender') as unknown as HTMLSelectElement;
 
   async function init() {
     const { data: { session } } = await supabase.auth.getSession();
@@ -208,7 +216,9 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
     const { data: profile, error } = await supabase
       .from('profiles')
-      .select('display_name, username, bio, date_of_birth, gender, location, demographics_consent')
+      // '*' on purpose: age_range / age_range_set_at only exist once the 2026-11-26
+      // migration has run. Naming them here would break this page before then.
+      .select('*')
       .eq('id', session.user.id)
       .maybeSingle();
 
@@ -221,8 +231,13 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       (field('f-display-name') as HTMLInputElement).value = (profile as any).display_name ?? '';
       (field('f-username') as HTMLInputElement).value     = (profile as any).username ?? '';
       (field('f-bio') as HTMLTextAreaElement).value       = (profile as any).bio ?? '';
-      (field('f-dob') as HTMLInputElement).value          = (profile as any).date_of_birth ?? '';
-      (field('f-gender') as HTMLInputElement).value       = (profile as any).gender ?? '';
+      _hasAgeColumns = 'age_range' in (profile as any);
+      // Show the bracket the member is in NOW (the stored one ages; see lib/ageRange.ts).
+      _loadedAgeRange = currentAgeRange((profile as any).age_range, (profile as any).age_range_set_at) ?? '';
+      ageSelect.value    = _loadedAgeRange;
+      const g = (profile as any).gender ?? '';
+      genderSelect.value = (GENDER_OPTIONS as readonly string[]).includes(g) ? g : '';
+      if (!_hasAgeColumns) (ageSelect.closest('.form-field') as HTMLElement).style.display = 'none';
       (field('location-input') as HTMLInputElement).value     = (profile as any).location ?? '';
       _initialConsent = !!(profile as any).demographics_consent;
       (document.getElementById('f-demographics-consent') as HTMLInputElement).checked = _initialConsent;
@@ -266,18 +281,35 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       payload.demographics_consent_at = new Date().toISOString();
     }
 
+    const pickedAge = isAgeRange(ageSelect.value) ? ageSelect.value : '';
+    const pickedGender = genderSelect.value;
+    const suburb = (field('location-input') as HTMLInputElement).value.trim();
+
+    // Answers given but the box unticked: don't silently throw them away, and don't
+    // tick it for them (the privacy policy promises explicit consent). Ask.
+    if (!consent && !_initialConsent && (pickedAge || pickedGender || suburb)) {
+      showError("To save your age, gender or suburb, tick \u201cUse my answers in (K)NEED's audience stats\u201d. Or clear them to leave them out.");
+      saveBtn.disabled = false; saveBtn.textContent = 'Save changes';
+      return;
+    }
+
+    payload.date_of_birth = null; // no longer collected; clears any old value
     if (consent) {
-      payload.date_of_birth = (field('f-dob') as HTMLInputElement).value || null;
-      payload.gender        = (field('f-gender') as HTMLInputElement).value.trim() || null;
-      payload.location      = (field('location-input') as HTMLInputElement).value.trim() || null;
+      payload.gender   = pickedGender || null;
+      payload.location = suburb || null;
+      if (_hasAgeColumns && pickedAge !== _loadedAgeRange) {
+        // Only when the member actually changes it: re-saving an untouched form must
+        // not restart the clock the bracket ages from.
+        payload.age_range        = pickedAge || null;
+        payload.age_range_set_at = pickedAge ? new Date().toISOString() : null;
+        _loadedAgeRange = pickedAge;
+      }
     } else {
-      // Consent revoked — clear demographic fields
-      payload.date_of_birth = null;
-      payload.gender        = null;
-      payload.location      = null;
-      // Clear the form fields too
-      (field('f-dob') as HTMLInputElement).value    = '';
-      (field('f-gender') as HTMLInputElement).value = '';
+      // Consent withdrawn: delete the answers, and clear the form to match.
+      payload.gender   = null;
+      payload.location = null;
+      if (_hasAgeColumns) { payload.age_range = null; payload.age_range_set_at = null; }
+      ageSelect.value = ''; genderSelect.value = ''; _loadedAgeRange = '';
       (field('location-input') as HTMLInputElement).value = '';
     }
 
