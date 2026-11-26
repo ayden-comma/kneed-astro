@@ -108,6 +108,14 @@ const hasLat = mapPins.length > 0;
 const hasVideo = !!data.videoId;
 const images = data.images || [];
 const mapLocationsJson = hasMultiLocations ? JSON.stringify(mapPins.map(r => ({ lat: r.lat, lng: r.lng, addr: r.address ?? '', hours: r.hours ?? '', label: r.label ?? '', place_id: r.place_id ?? '' }))) : '';
+// One location: the panel beside the map also shows its hours and a directions
+// button, and the map is shorter (see .story-map-panel--single), so the panel
+// isn't mostly empty. Several locations: each has its own card on the map instead.
+const singleHours = !hasMultiLocations ? (mapPins[0]?.hours ?? data.hours ?? '') : '';
+const directionsHref = !hasMultiLocations && mapPins[0]
+  ? `https://www.google.com/maps/dir/?api=1&destination=${mapPins[0].lat},${mapPins[0].lng}` +
+    (mapPins[0].place_id ? `&destination_place_id=${encodeURIComponent(mapPins[0].place_id)}` : '')
+  : '';
 const mapLat  = !hasMultiLocations ? String(mapPins[0]?.lat ?? '') : '';
 const mapLng  = !hasMultiLocations ? String(mapPins[0]?.lng ?? '') : '';
 
@@ -417,7 +425,7 @@ const jsonLd: unknown[] = [
           </a>
           )}
         </div>
-        <div class="story-map-panel">
+        <div class={`story-map-panel${hasMultiLocations ? '' : ' story-map-panel--single'}`}>
           <div class="story-map-info">
             <div class="story-map-info-top">
               <div class="wf-eyebrow">{data.category}</div>
@@ -445,6 +453,12 @@ const jsonLd: unknown[] = [
                     {loc.address || loc.label}
                   </button>
                 ))}
+                {!hasMultiLocations && singleHours && (
+                  <div class="story-map-detail">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <span style="white-space:pre-line;">{singleHours}</span>
+                  </div>
+                )}
                 {websiteHref && (
                   <a class="story-map-detail" href={websiteHref} target="_blank" rel="noopener">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10z"/></svg>
@@ -459,6 +473,11 @@ const jsonLd: unknown[] = [
                 )}
               </div>
             </div>
+            {directionsHref && (
+              <a class="wf-pill pill-light story-map-info-btn" href={directionsHref} target="_blank" rel="noopener">
+                Get directions
+              </a>
+            )}
           </div>
           <div class="story-map-canvas-wrap">
             <div
@@ -1058,9 +1077,12 @@ a.story-map-detail:hover svg { color: var(--amber); }
 }
 .aside-addr-scroll:hover { color: var(--parchment); }
 #bakery-map { width: 100%; height: clamp(280px, 40vw, 520px); display: block; overflow: hidden; position: relative; }
+/* One location needs less map: a shorter panel leaves far less empty space beside it. */
+.story-map-panel--single .story-map-canvas-wrap { max-height: clamp(280px, 30vw, 400px); }
+.story-map-panel--single #bakery-map { height: clamp(280px, 30vw, 400px); }
 @media (max-width: 599px) {
-  #bakery-map { height: 260px; }
-  .story-map-canvas-wrap { max-height: 260px; }
+  #bakery-map, .story-map-panel--single #bakery-map { height: 260px; }
+  .story-map-canvas-wrap, .story-map-panel--single .story-map-canvas-wrap { max-height: 260px; }
 }
 .bakery-inline-photos {
   margin-top: 2.5rem;

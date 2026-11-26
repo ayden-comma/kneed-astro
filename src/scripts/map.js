@@ -216,7 +216,7 @@ function selectBakery(bakeryIdx, pin) {
   _mainMarkers.forEach(function(m, pinIdx) {
     var isSelected = _pins[pinIdx].bakeryIdx === bakeryIdx;
     stylePin(m.getElement(), isSelected ? 16 : 12, isSelected);
-    m.getElement().style.opacity = isSelected ? '1' : '0.5';
+    m.setOpacity(isSelected ? '1' : '0.5');
   });
   document.querySelectorAll('.map-bakery-item').forEach(function(el, i) {
     el.classList.toggle('active', i === bakeryIdx);
@@ -233,7 +233,7 @@ function selectBakery(bakeryIdx, pin) {
 function clearMainSelection() {
   _mainMarkers.forEach(function(m) {
     stylePin(m.getElement(), 12, false);
-    m.getElement().style.opacity = '1';
+    m.setOpacity('1');
   });
   document.querySelectorAll('.map-bakery-item').forEach(function(el) {
     el.classList.remove('active');
@@ -378,19 +378,19 @@ function _bakeryPopupHtml(name, thumbnail, suburb, addr, hours, lat, lng) {
     + '</div>';
 }
 
+// Hovering an address beside the map nudges its pin. Size only, so it never
+// undoes the look of the active pin (setActivePin owns colour and opacity).
 function highlightLocation(locIdx) {
   _bakeryMarkers.forEach(function(m, i) {
-    var el = m.getElement(), dot = el.firstElementChild;
-    if (dot) dot.style.transform = i === locIdx ? 'scale(1.5)' : '';
-    el.style.opacity = i === locIdx ? '1' : '0.5';
+    var dot = m.getElement().firstElementChild;
+    if (dot) dot.style.transform = i === locIdx ? 'scale(1.4)' : '';
   });
 }
 
 function clearBakeryHighlight() {
   _bakeryMarkers.forEach(function(m) {
-    var el = m.getElement(), dot = el.firstElementChild;
+    var dot = m.getElement().firstElementChild;
     if (dot) dot.style.transform = '';
-    el.style.opacity = '1';
   });
 }
 
@@ -402,9 +402,52 @@ function wireAddressHovers() {
   });
 }
 
-function _addBakeryMarker(lat, lng, size, primary, html) {
-  var popup = new ML.Popup({ offset: 16, closeButton: true, maxWidth: '260px', className: 'kneed-ml-popup' }).setHTML(html);
-  var marker = new ML.Marker({ element: makePin(size, primary), anchor: 'center' })
+// The pin for the location in view turns cream and larger; the rest stay amber.
+// idx -1 = no location chosen (the overview), so every pin looks the same.
+function setActivePin(idx) {
+  _bakeryMarkers.forEach(function(m, i) {
+    var el = m.getElement();
+    stylePin(el, i === idx ? 16 : 12, i === idx);
+    m.setOpacity((idx < 0 || i === idx) ? '1' : '0.6'); // MapLibre owns the pin's opacity; set it through the marker
+    el.style.zIndex = i === idx ? '2' : '1';
+  });
+}
+
+// Keep the whole card inside the map. The card always opens above its pin; if it
+// would be cut off by an edge, the map slides just far enough to show it all. On a
+// map too short for the full card (phones), the photo is dropped so it still fits.
+function fitPopupInMap(popup, mapEl) {
+  if (!_bakeryMap) return;
+  var el = popup.getElement();
+  if (!el) return;
+  var pad = 12;
+  var c = mapEl.getBoundingClientRect();
+  if (el.getBoundingClientRect().height > c.height - pad * 2) popup.addClassName('kneed-ml-popup--compact');
+  var r = el.getBoundingClientRect();
+  var dx = 0, dy = 0;
+  if (r.left < c.left + pad) dx = r.left - (c.left + pad);
+  else if (r.right > c.right - pad) dx = r.right - (c.right - pad);
+  if (r.top < c.top + pad) dy = r.top - (c.top + pad);
+  else if (r.bottom > c.bottom - pad) dy = r.bottom - (c.bottom - pad);
+  if (dx || dy) _bakeryMap.panBy([dx, dy], { duration: 300 });
+}
+
+function _addBakeryMarker(mapEl, lat, lng, html) {
+  var idx = _bakeryMarkers.length;
+  // focusAfterOpen off: otherwise the button inside the card gets a focus ring as
+  // if it had been clicked.
+  var popup = new ML.Popup({ offset: 16, anchor: 'bottom', closeButton: true, maxWidth: '260px', className: 'kneed-ml-popup', focusAfterOpen: false }).setHTML(html);
+  popup.on('open', function() {
+    // A pin was opened (by click, the address list or the pager): make it the
+    // active one everywhere, then make sure its card is fully visible.
+    _bakeryCurrent = idx;
+    _updatePager();
+    setActivePin(idx);
+    var myGen = _bakeryInitGen;
+    var fit = function() { if (myGen === _bakeryInitGen && popup.isOpen()) fitPopupInMap(popup, mapEl); };
+    if (_bakeryMap && _bakeryMap.isMoving()) _bakeryMap.once('moveend', fit); else requestAnimationFrame(fit);
+  });
+  var marker = new ML.Marker({ element: makePin(12, false), anchor: 'center' })
     .setLngLat(ll(lat, lng)).setPopup(popup).addTo(_bakeryMap);
   _bakeryMarkers.push(marker);
 }
@@ -478,15 +521,15 @@ function _doBuildBakeryMap(mapEl, lat, lng, multiLocations, genToken, thumbnail)
 
   if (many) {
     var bounds = new ML.LngLatBounds();
-    multiLocations.forEach(function(loc, i) {
+    multiLocations.forEach(function(loc) {
       bounds.extend(ll(loc.lat, loc.lng));
-      _addBakeryMarker(loc.lat, loc.lng, i === 0 ? 16 : 12, i === 0,
+      _addBakeryMarker(mapEl, loc.lat, loc.lng,
         _bakeryPopupHtml(bakeryName, thumbnail, loc.label || '', loc.addr || '', loc.hours || '', loc.lat, loc.lng));
     });
     _bakeryMap.fitBounds(bounds, { padding: 48, maxZoom: 15, animate: false });
     _addLocationPager(mapEl, multiLocations);
   } else {
-    _addBakeryMarker(lat, lng, 12, false,
+    _addBakeryMarker(mapEl, lat, lng,
       _bakeryPopupHtml(bakeryName, thumbnail, mapEl.dataset.suburb || '', mapEl.dataset.addr || '', mapEl.dataset.hours || '', lat, lng));
   }
 
@@ -499,7 +542,7 @@ function _doBuildBakeryMap(mapEl, lat, lng, multiLocations, genToken, thumbnail)
     var myGen = _bakeryInitGen;
     _bakeryCurrent = idx;
     _updatePager();
-    highlightLocation(idx);
+    setActivePin(idx);
     _bakeryMarkers.forEach(function(m) { var p = m.getPopup(); if (p && p.isOpen()) p.remove(); });
     _bakeryMap.flyTo({ center: marker.getLngLat(), zoom: 15, duration: 600, offset: [0, mapEl.offsetHeight * 0.2] });
     _bakeryMap.once('moveend', function() {
