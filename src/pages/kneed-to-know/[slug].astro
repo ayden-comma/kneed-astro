@@ -1191,17 +1191,19 @@ main {
     const slug = (asideStarsEl?.dataset.slug || saveBtn?.dataset.slug)!;
     let userId: string | null = null;
 
+    // Totals come from the rating_summary() database function, which returns only an
+    // average and a count. The ratings table itself is private: each member can read
+    // their own rows only (docs/migrations/2026-11-27-ratings-private.sql).
     async function loadAverage() {
-      const { data } = await supabase
-        .from('ratings')
-        .select('rating')
-        .eq('bakery_slug', slug);
       if (!asideCountEl) return;
-      if (!data || data.length === 0) {
+      const { data, error } = await supabase.rpc('rating_summary', { p_slug: slug });
+      if (error) { asideCountEl.textContent = ''; return; }
+      const row = Array.isArray(data) ? data[0] : data;
+      const count = Number(row?.rating_count ?? 0);
+      if (!count) {
         asideCountEl.textContent = 'No ratings yet';
       } else {
-        const avg = data.reduce((s: number, r: { rating: number }) => s + r.rating, 0) / data.length;
-        asideCountEl.textContent = avg.toFixed(1) + ' ★ · ' + data.length + (data.length === 1 ? ' rating' : ' ratings');
+        asideCountEl.textContent = Number(row.average).toFixed(1) + ' ★ · ' + count + (count === 1 ? ' rating' : ' ratings');
       }
     }
 
