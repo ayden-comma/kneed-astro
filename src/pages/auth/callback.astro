@@ -13,6 +13,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 </BaseLayout>
 
 <script>
+  import { safeNext } from '../../lib/safeNext';
   import { supabase } from '../../lib/supabase';
 
   async function handleCallback() {
@@ -23,9 +24,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     } else {
       await supabase.auth.getSession();
     }
-    const rawNext = params.get('next') || '/';
-    const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/';
-    window.location.href = next;
+    window.location.href = safeNext(params.get('next'));
   }
 
   handleCallback();

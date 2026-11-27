@@ -461,16 +461,33 @@ img,svg{max-width:100%;display:block}
 // tricking a click. Nothing on the site frames itself (the email previews use
 // srcdoc, which this doesn't touch). Both headers: X-Frame-Options for older
 // browsers, frame-ancestors for current ones.
+//
+// Added 2026-11-26, same place so every response gets them:
+//  - Strict-Transport-Security: browsers that have visited once always use https
+//    for kneed.tv for a year. NOT includeSubDomains (mail.kneed.tv is email-only
+//    and other subdomains may not serve https).
+//  - X-Content-Type-Options: the browser must not guess a file's type, so an
+//    uploaded file can never be run as a script.
+//  - Referrer-Policy: other sites only learn "kneed.tv", never the full address
+//    (which can carry an unsubscribe or preview token).
+//  - Permissions-Policy: the site never needs the camera, microphone or location.
+function setSecurityHeaders(h: Headers): void {
+  h.set('X-Frame-Options', 'DENY');
+  h.set('Content-Security-Policy', "frame-ancestors 'none'");
+  h.set('Strict-Transport-Security', 'max-age=31536000');
+  h.set('X-Content-Type-Options', 'nosniff');
+  h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+}
+
 function withFrameGuard(res: Response): Response {
   try {
-    res.headers.set('X-Frame-Options', 'DENY');
-    res.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
+    setSecurityHeaders(res.headers);
     return res;
   } catch {
     // Some responses (e.g. Response.redirect) have immutable headers; copy and retry.
     const copy = new Response(res.body, res);
-    copy.headers.set('X-Frame-Options', 'DENY');
-    copy.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
+    setSecurityHeaders(copy.headers);
     return copy;
   }
 }

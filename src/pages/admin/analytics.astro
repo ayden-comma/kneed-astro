@@ -107,6 +107,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     grad.addColorStop(0, 'rgba(200,131,58,0.18)');
     grad.addColorStop(1, 'rgba(200,131,58,0)');
 
+    // This loader can run twice (admin check plus auth refresh). Chart.js throws if the
+    // canvas already has a chart, so clear any earlier one first.
+    (window as any).Chart.getChart?.(canvas)?.destroy();
     new (window as any).Chart(ctx, {
       type: 'line',
       data: {
