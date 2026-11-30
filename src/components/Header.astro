@@ -3,7 +3,7 @@ import { HIDE_ARTICLES, HIDE_MAP } from '../config/features';
 
 const navLinks = [
   { label: 'Bakeries', href: '/bakeries' },
-  ...(HIDE_ARTICLES ? [] : [{ label: '(K)Need to Know', href: '/kneed-to-know' }]),
+  ...(HIDE_ARTICLES ? [] : [{ label: '(K)NEED to Know', href: '/kneed-to-know' }]),
   ...(HIDE_MAP ? [] : [{ label: 'Find Good Bread', href: '/map' }]),
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
@@ -59,7 +59,7 @@ const navLinks = [
       </a>
       {!HIDE_ARTICLES && (
         <a class="menu-nav-item" href="/kneed-to-know">
-          (K)Need to Know
+          (K)NEED to Know
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 5 7 7-7 7"/></svg>
         </a>
       )}
@@ -143,8 +143,8 @@ const navLinks = [
     <div class="menu-divider"></div>
 
     <div class="menu-panel-footer">
-      <p>(K)Need is a cultural and culinary exploration of bread and pastry, told through the bakers who live it.</p>
-      <p style="margin-top:0.75rem; color:var(--p-35); font-size:0.6875rem;">&copy; {new Date().getFullYear()} (K)Need &middot; A Comma Films production</p>
+      <p>(K)NEED is a cultural and culinary exploration of bread and pastry, told through the bakers who live it.</p>
+      <p style="margin-top:0.75rem; color:var(--p-35); font-size:0.6875rem;">&copy; {new Date().getFullYear()} (K)NEED &middot; A Comma Films production</p>
     </div>
 
   </div>

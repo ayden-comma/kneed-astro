@@ -1,4 +1,4 @@
-// Watch analytics for (K)Need films (backlog F5): which films get watched, and how far.
+// Watch analytics for (K)NEED films (backlog F5): which films get watched, and how far.
 //
 // The Watch Now players announce themselves with two DOM events:
 //   kneed:film-open  { iframe, videoId, title, episode, slug, kind }

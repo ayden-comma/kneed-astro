@@ -4,10 +4,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 // Sign out links in the menu and admin sidebar sign out on click; this page is
 // only reached directly (old bookmark, typed URL, links from elsewhere) and asks first.
 ---
-<BaseLayout title="Sign out" description="Sign out of (K)Need." robots="noindex, follow" hideSubmitBanner={true}>
+<BaseLayout title="Sign out" description="Sign out of (K)NEED." robots="noindex, follow" hideSubmitBanner={true}>
   <main class="auth-page">
     <div class="auth-card" style="text-align:center;">
-      <p id="logout-msg" style="font-size:0.95rem; color:var(--parchment); font-weight:300; margin:0 0 1.25rem;">Sign out of (K)Need?</p>
+      <p id="logout-msg" style="font-size:0.95rem; color:var(--parchment); font-weight:300; margin:0 0 1.25rem;">Sign out of (K)NEED?</p>
       <button id="logout-btn" class="auth-submit" type="button">Sign out</button>
       <div class="auth-footer"><a href="/">Stay signed in</a></div>
     </div>
@@ -27,7 +27,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session || !msg) return;
       msg.textContent = "You're already signed out.";
-      btn.textContent = 'Back to (K)Need';
+      btn.textContent = 'Back to (K)NEED';
       btn.onclick = () => { window.location.href = '/'; };
     });
   }

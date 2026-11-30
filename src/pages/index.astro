@@ -222,7 +222,7 @@ if (heroSlides.length === 0) {
       <div class="wf-section-head">
         <div>
           <div class="wf-eyebrow">Latest</div>
-          <h2>(K)Need to Know</h2>
+          <h2>(K)NEED to Know</h2>
         </div>
         <a href="/kneed-to-know" class="see-all-btn">
           See all
@@ -272,7 +272,7 @@ if (heroSlides.length === 0) {
           <img src={cld('https://res.cloudinary.com/dwffvgcj1/image/upload/kneed-site-submit-card_vp4qcb', W.CARD)} alt="" aria-hidden="true" class="map-card-img" loading="lazy" />
           <div class="map-card-overlay"></div>
           <div class="map-card-top">
-            <div class="map-card-eyebrow">Suggest a bakery</div>
+            <div class="map-card-eyebrow">Over to you</div>
             <div class="map-card-title">Is there a bakery we're missing?</div>
             <div class="map-card-ghost">Suggest a bakery →</div>
           </div>
@@ -327,7 +327,7 @@ if (heroSlides.length === 0) {
           <input class="auth-input" type="password" id="nl-modal-pw" placeholder="••••••••" autocomplete="new-password" />
         </div>
         <div class="auth-subscribed-note">You're subscribed to updates</div>
-        <button id="nl-modal-create" class="auth-submit" type="button">Join (K)Need</button>
+        <button id="nl-modal-create" class="auth-submit" type="button">Join (K)NEED</button>
         <div class="auth-footer">Already have an account? <a href="/auth/login">Sign in</a></div>
       </div>
     </div>
@@ -1103,7 +1103,7 @@ if (heroSlides.length === 0) {
       const { error } = await supabase.auth.signUp({ email, password });
       if (error) {
         if (errorEl) errorEl.textContent = error.message;
-        if (signupBtn) { signupBtn.disabled = false; signupBtn.textContent = 'Join (K)Need'; }
+        if (signupBtn) { signupBtn.disabled = false; signupBtn.textContent = 'Join (K)NEED'; }
       } else {
         if (errorEl) { errorEl.style.color = 'var(--amber)'; errorEl.textContent = 'Check your email to confirm your account.'; }
         if (signupBtn) { signupBtn.disabled = true; signupBtn.textContent = 'Email sent'; }

@@ -21,7 +21,7 @@ import { GATE_ENABLED } from '../config/features';
 const SITE_URL = 'https://kneed.tv';
 const LOGO_URL = 'https://res.cloudinary.com/dwffvgcj1/image/upload/v1786232421/K_NEED_LOGO_-_LIGHT_LG_lstkle.png';
 const PREHEADER = 'Every new episode and bakery story, straight to your inbox.';
-const INTRO = "Welcome to (K)Need, a cultural and culinary exploration of bread and pastry, told through the bakers who live it. You're on the list, so you'll be first to see every new episode.";
+const INTRO = "Welcome to (K)NEED, a cultural and culinary exploration of bread and pastry, told through the bakers who live it. You're on the list, so you'll be first to see every new episode.";
 const PRIMARY_CTA_URL = 'https://kneed.tv/bakeries';
 const PRIMARY_CTA_LABEL = 'Explore the bakeries';
 const SECONDARY_CTA_URL = 'https://kneed.tv/submit';
@@ -48,8 +48,8 @@ const PRELAUNCH_CTA_LABEL = 'Watch the teaser&nbsp;&middot;&nbsp;1:45'; // nbsp:
 const PRELAUNCH_SIGNOFF   = 'See you in the kitchen.';
 const PRELAUNCH_FOOTER    = 'You&rsquo;re getting this because you signed up at kneed.tv.';
 
-export const WELCOME_SUBJECT  = GATE_ENABLED ? PRELAUNCH_SUBJECT : 'Welcome to (K)Need';
-export const WELCOME_FROM     = GATE_ENABLED ? '"(K)NEED" <hello@mail.kneed.tv>' : '"(K)Need" <hello@mail.kneed.tv>';
+export const WELCOME_SUBJECT  = GATE_ENABLED ? PRELAUNCH_SUBJECT : 'Welcome to (K)NEED';
+export const WELCOME_FROM     = GATE_ENABLED ? '"(K)NEED" <hello@mail.kneed.tv>' : '"(K)NEED" <hello@mail.kneed.tv>';
 export const WELCOME_REPLY_TO = 'hello@kneed.tv';
 
 // Shared styles. Small text and eyebrow colours pass WCAG AA on the cream card

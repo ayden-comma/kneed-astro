@@ -299,7 +299,7 @@ export function renderCampaignEmail(d: CampaignEmailData): string {
       </div>
       <div style="font-family:'Archivo Narrow','Arial Narrow',Arial,sans-serif;font-size:11px;letter-spacing:0.24em;text-transform:uppercase;color:#57504a;margin-bottom:12px;">A Comma Films Production</div>
       <div style="font-family:'Barlow',Helvetica,Arial,sans-serif;font-size:12.5px;line-height:1.6;color:#57504a;">
-        You're receiving this because you joined (K)Need at kneed.tv<br>
+        You're receiving this because you joined (K)NEED at kneed.tv<br>
         <a href="${unsub}" style="color:#57504a;text-decoration:underline;">Unsubscribe</a><br>
         <span style="color:#57504a;">${SENDER_ADDRESS}</span>
       </div>
@@ -335,7 +335,7 @@ export function renderCampaignText(d: CampaignEmailData): string {
   return [
     htmlToPlainText(d.bodyHtml),
     '',
-    "You're receiving this because you joined (K)Need at kneed.tv",
+    "You're receiving this because you joined (K)NEED at kneed.tv",
     `Unsubscribe: ${d.unsubscribeUrl}`,
     SENDER_ADDRESS,
   ].join('\n');

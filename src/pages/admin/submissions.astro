@@ -93,9 +93,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     ].filter(Boolean).join('');
     const contactBtn = s.email
       ? (() => {
-          const subject = encodeURIComponent('(K)Need — ' + s.bakery_name);
+          const subject = encodeURIComponent('(K)NEED — ' + s.bakery_name);
           const body    = encodeURIComponent(
-            'Hi,\n\nThank you for submitting ' + s.bakery_name + ' to (K)Need.\n\nWe\'d love to learn more about your bakery and discuss filming a story with you.\n\nCould we arrange a time to chat?\n\nBest,\nThe (K)Need Team'
+            'Hi,\n\nThank you for submitting ' + s.bakery_name + ' to (K)NEED.\n\nWe\'d love to learn more about your bakery and discuss filming a story with you.\n\nCould we arrange a time to chat?\n\nBest,\nThe (K)NEED Team'
           );
           return `<a class="sub-btn sub-btn-contact" data-contact="${s.id}" href="mailto:${esc(s.email)}?subject=${subject}&body=${body}">Contact →</a>`;
         })()

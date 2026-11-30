@@ -14,7 +14,7 @@
 //   CMS can never leak into structured data as a fake date.
 
 export const SITE_URL: string = (import.meta.env.SITE as string | undefined) ?? 'https://kneed.tv';
-export const SITE_NAME = '(K)Need';
+export const SITE_NAME = '(K)NEED';
 
 /** Social profiles, taken from the hrefs already in the site footer. */
 export const SAME_AS = [

@@ -5,7 +5,7 @@ const LOGO_URL = 'https://res.cloudinary.com/dwffvgcj1/image/upload/v1786232421/
 const SENDER_ADDRESS = 'Comma Films Pty Ltd, Australia';
 
 export const SUBMISSION_SUBJECT = 'Thanks for the tip';
-export const SUBMISSION_FROM = '"(K)Need" <hello@mail.kneed.tv>';
+export const SUBMISSION_FROM = '"(K)NEED" <hello@mail.kneed.tv>';
 export const SUBMISSION_REPLY_TO = 'hello@kneed.tv';
 
 function esc(v: string): string {
@@ -49,7 +49,7 @@ export function renderSubmissionEmail(bakeryName: string, bakerySuburb: string):
     <tr><td class="px" style="padding:44px 40px 20px;">
       <div style="font-family:'Archivo Narrow','Arial Narrow',Arial,sans-serif;font-weight:600;font-size:12px;letter-spacing:0.26em;text-transform:uppercase;color:#8f5a1f;">Submission received</div>
       <h1 class="h1" style="font-family:'Josefin Sans','Century Gothic',Futura,'Trebuchet MS',Arial,sans-serif;font-weight:300;font-size:31px;letter-spacing:0.09em;text-transform:uppercase;color:#0e0c0a;margin:14px 0 16px;line-height:1.15;">Thanks for the tip</h1>
-      <p style="font-family:'Barlow',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.7;color:#2b2724;margin:0 0 8px;">Every bakery on (K)Need starts with someone telling us about one. We've got yours:</p>
+      <p style="font-family:'Barlow',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.7;color:#2b2724;margin:0 0 8px;">Every bakery on (K)NEED starts with someone telling us about one. We've got yours:</p>
     </td></tr>
     <tr><td class="px" style="padding:0 40px 24px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#e4ddd2;border-radius:8px;"><tr><td style="padding:20px 24px;">

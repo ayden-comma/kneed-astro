@@ -248,7 +248,7 @@ img,svg{max-width:100%;display:block}
   <!-- ===== 1. HERO ===================================================
        Order is fixed: presents credit, wordmark, amber rule, release
        line, dek. There is no top nav bar on this page.
-       The h1 carries the sr-only name so "(K)Need" exists as TEXT for
+       The h1 carries the sr-only name so "(K)NEED" exists as TEXT for
        crawlers and for the Google brand-verification requirement, while
        the visible mark is the real asset.
   ================================================================== -->
@@ -256,7 +256,7 @@ img,svg{max-width:100%;display:block}
     <p class="eyebrow hero-brow">Comma Films Presents.</p>
 
     <h1 class="hero-mark">
-      <span class="sr-only">(K)Need</span>
+      <span class="sr-only">(K)NEED</span>
       <img src="/images/kneed-wordmark-cream.svg" alt="" width="620" height="120">
     </h1>
 

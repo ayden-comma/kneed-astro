@@ -5,7 +5,7 @@
 const LOGO_URL = 'https://res.cloudinary.com/dwffvgcj1/image/upload/v1786232421/K_NEED_LOGO_-_LIGHT_LG_lstkle.png';
 const SENDER_ADDRESS = 'Comma Films Pty Ltd, Australia';
 
-export const EPISODE_FROM = '"(K)Need" <hello@mail.kneed.tv>';
+export const EPISODE_FROM = '"(K)NEED" <hello@mail.kneed.tv>';
 export const EPISODE_REPLY_TO = 'hello@kneed.tv';
 
 function esc(v: unknown): string {
@@ -49,7 +49,7 @@ export function renderEpisodeEmail(d: EpisodeEmailData): string {
 </style>
 </head>
 <body style="margin:0;padding:0;background:#e4ddd2;">
-<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#e4ddd2;opacity:0;">A new episode just landed on (K)Need: ${title}.</div>
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#e4ddd2;opacity:0;">A new episode just landed on (K)NEED: ${title}.</div>
 <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#e4ddd2;">
 <tr><td align="center" style="padding:28px 12px;">
@@ -79,7 +79,7 @@ export function renderEpisodeEmail(d: EpisodeEmailData): string {
       </div>
       <div style="font-family:'Archivo Narrow','Arial Narrow',Arial,sans-serif;font-size:11px;letter-spacing:0.24em;text-transform:uppercase;color:#57504a;margin-bottom:12px;">A Comma Films Production</div>
       <div style="font-family:'Barlow',Helvetica,Arial,sans-serif;font-size:12.5px;line-height:1.6;color:#57504a;">
-        You're receiving this because you joined (K)Need at kneed.tv<br>
+        You're receiving this because you joined (K)NEED at kneed.tv<br>
         <a href="${unsub}" style="color:#57504a;text-decoration:underline;">Unsubscribe</a><br>
         <span style="color:#57504a;">${SENDER_ADDRESS}</span>
       </div>
@@ -102,7 +102,7 @@ export function renderEpisodeText(d: EpisodeEmailData): string {
     '',
     `Watch now: ${d.watchUrl}`,
     '',
-    "You're receiving this because you joined (K)Need at kneed.tv",
+    "You're receiving this because you joined (K)NEED at kneed.tv",
     `Unsubscribe: ${d.unsubscribeUrl}`,
     SENDER_ADDRESS,
   ].join('\n');

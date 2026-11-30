@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 ---
-<BaseLayout title="Join (K)Need" description="Pull up a chair. Join (K)Need to save bakeries, rate films and join the discussion." robots="noindex, follow">
+<BaseLayout title="Join (K)NEED" description="Pull up a chair. Join (K)NEED to save bakeries, rate films and join the discussion." robots="noindex, follow">
   <main class="auth-page">
     <div class="auth-card">
 
@@ -37,7 +37,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         <span style="font-size:0.82rem;font-weight:300;line-height:1.5;color:var(--p-70);">Receive emails from (K)NEED</span>
       </label>
 
-      <button id="signup-btn" class="auth-submit" type="button">Join (K)Need</button>
+      <button id="signup-btn" class="auth-submit" type="button">Join (K)NEED</button>
 
       <div class="auth-footer">
         Already have an account? <a href="/auth/login">Sign in</a>
@@ -99,7 +99,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       errorEl.style.color = '';
       errorEl.textContent = error.message;
       signupBtn.disabled = false;
-      signupBtn.textContent = 'Join (K)Need';
+      signupBtn.textContent = 'Join (K)NEED';
     } else {
       // Supabase obfuscates an existing confirmed account by returning success with
       // an empty identities array. Detect that and point the user at login instead.
@@ -108,7 +108,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         errorEl.style.color = 'var(--amber)';
         errorEl.innerHTML = 'This email is already registered. <a href="/auth/login" style="color:var(--amber);text-decoration:underline;">Log in instead</a>.';
         signupBtn.disabled = false;
-        signupBtn.textContent = 'Join (K)Need';
+        signupBtn.textContent = 'Join (K)NEED';
         return;
       }
       // Opted in on the form: record consent now (anonymous path — no session exists

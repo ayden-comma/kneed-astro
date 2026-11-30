@@ -74,7 +74,7 @@ const contentHtml = row.content ? micromark(row.content) : '';
 
 // ── Structured data ──────────────────────────────────────────────────────
 const pagePath = `/kneed-to-know/${data.slug}`;
-const metaDescription = data.description || data.name + ' — ' + data.category + ' — (K)Need';
+const metaDescription = data.description || data.name + ' — ' + data.category + ' — (K)NEED';
 const jsonLd: unknown[] = [
   articleLd({
     headline: data.name,
@@ -97,7 +97,7 @@ const jsonLd: unknown[] = [
     : []),
   breadcrumbLd([
     { name: 'Home', path: '/' },
-    { name: '(K)Need to Know', path: '/kneed-to-know' },
+    { name: '(K)NEED to Know', path: '/kneed-to-know' },
     { name: data.name, path: pagePath },
   ]),
 ];

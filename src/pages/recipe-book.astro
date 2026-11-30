@@ -3,7 +3,7 @@ export const prerender = false;
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="Recipe Book" description="Your saved bakeries and articles on (K)Need." robots="noindex, follow">
+<BaseLayout title="Recipe Book" description="Your saved bakeries and articles on (K)NEED." robots="noindex, follow">
   <main class="wf-container py-page">
 
     <a href="/" class="back-btn">
@@ -130,7 +130,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         if (s.content_type === 'article') {
           const a = articleMap[s.content_slug];
           if (!a) return null;
-          return { href: `/kneed-to-know/${a.slug}`, name: a.title, category: a.category, thumbnail: a.thumbnail, subtitle: '(K)Need to Know' } satisfies CardItem;
+          return { href: `/kneed-to-know/${a.slug}`, name: a.title, category: a.category, thumbnail: a.thumbnail, subtitle: '(K)NEED to Know' } satisfies CardItem;
         }
         return null;
       })

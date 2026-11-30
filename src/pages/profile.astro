@@ -3,7 +3,7 @@ export const prerender = false;
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="My Recipe Book" description="Your (K)Need recipe book." robots="noindex, follow">
+<BaseLayout title="My Recipe Book" description="Your (K)NEED recipe book." robots="noindex, follow">
   <main class="wf-container py-page">
 
     <!-- Skeleton -->
@@ -232,7 +232,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       ]);
 
       const bakeryMetaMap  = Object.fromEntries(((bakeryResult.data  ?? []) as BakeryRow[]).map(b => [b.slug,  { href: `/bakeries/${b.slug}`,        slug: b.slug, name: b.name,    suburb: b.suburb ?? '',       category: b.category, thumbnail: b.thumbnail } satisfies CardItem]));
-      const articleMetaMap = Object.fromEntries(((articleResult.data ?? []) as ArticleRow[]).map(a => [a.slug, { href: `/kneed-to-know/${a.slug}`,    slug: a.slug, name: a.title,   suburb: '(K)Need to Know',    category: a.category, thumbnail: a.thumbnail } satisfies CardItem]));
+      const articleMetaMap = Object.fromEntries(((articleResult.data ?? []) as ArticleRow[]).map(a => [a.slug, { href: `/kneed-to-know/${a.slug}`,    slug: a.slug, name: a.title,   suburb: '(K)NEED to Know',    category: a.category, thumbnail: a.thumbnail } satisfies CardItem]));
 
       // Preserve saves order (newest first)
       const items = saves

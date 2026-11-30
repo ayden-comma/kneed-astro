@@ -62,20 +62,20 @@ const ogImage = cld(image, W.OG) || new URL('/images/og-default.jpg', siteOrigin
     <!-- Open Graph -->
     <meta property="og:type" content={ogType} />
     <meta property="og:url" content={pageURL} />
-    <meta property="og:title" content={fullTitle ? title : title + ' | (K)Need'} />
+    <meta property="og:title" content={fullTitle ? title : title + ' | (K)NEED'} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={ogImage} />
-    <meta property="og:site_name" content="(K)Need" />
+    <meta property="og:site_name" content="(K)NEED" />
     <meta property="og:locale" content="en_AU" />
 
     <!-- Twitter/X Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={fullTitle ? title : title + ' | (K)Need'} />
+    <meta name="twitter:title" content={fullTitle ? title : title + ' | (K)NEED'} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
 
     <!-- Additional SEO -->
-    <meta name="author" content="(K)Need" />
+    <meta name="author" content="(K)NEED" />
     <meta name="geo.region" content="AU-VIC" />
     <meta name="geo.placename" content="Melbourne" />
     {!noClientRouter && <ClientRouter />}
@@ -266,7 +266,7 @@ const ogImage = cld(image, W.OG) || new URL('/images/og-default.jpg', siteOrigin
         <img src={cld('https://res.cloudinary.com/dwffvgcj1/image/upload/kneed-site-submit-card_vp4qcb', W.BODY)} alt="" aria-hidden="true" class="submit-banner-bg" loading="lazy" />
         <div class="submit-banner-overlay"></div>
         <div class="submit-banner-content">
-          <div class="submit-banner-eyebrow">Suggest a bakery</div>
+          <div class="submit-banner-eyebrow">Over to you</div>
           <div class="submit-banner-heading">Is there a bakery we're missing?</div>
           <span class="wf-pill pill-amber" style="pointer-events:none;">Suggest a bakery →</span>
         </div>

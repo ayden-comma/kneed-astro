@@ -4,7 +4,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { AGE_RANGES, AGE_RANGE_LABELS, GENDER_OPTIONS } from '../../lib/ageRange';
 ---
 
-<BaseLayout title="Edit Profile" description="Edit your (K)Need profile." robots="noindex, follow">
+<BaseLayout title="Edit Profile" description="Edit your (K)NEED profile." robots="noindex, follow">
   <main class="wf-container py-page" style="max-width: 46rem;">
 
     <a href="/profile" class="back-btn">
@@ -349,7 +349,7 @@ import { AGE_RANGES, AGE_RANGE_LABELS, GENDER_OPTIONS } from '../../lib/ageRange
       if (data.ok) {
         emailOptin.checked = !!data.subscribed;
         optinStatus.style.color = 'var(--amber)';
-        optinStatus.textContent = data.subscribed ? "You'll get (K)Need emails." : "You've opted out.";
+        optinStatus.textContent = data.subscribed ? "You'll get (K)NEED emails." : "You've opted out.";
         optinStatus.style.display = '';
       } else {
         emailOptin.checked = !desired; // revert
