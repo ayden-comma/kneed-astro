@@ -67,7 +67,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           </div>
           <div class="form-row">
             <div class="form-field">
-              <label class="form-label" for="f-website">Website</label>
+              <div style="display:flex; align-items:baseline; gap:0.5rem;">
+                <label class="form-label" for="f-website">Website</label>
+                <span style="font-size:0.65rem; color:var(--p-35); letter-spacing:0.1em;">Optional</span>
+              </div>
               <input class="form-input" type="text" id="f-website" placeholder="https://thebakery.com" />
             </div>
             <div class="form-field">
@@ -81,9 +84,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <div class="form-field">
             <label class="form-label" for="f-desc">
               Short Description
-              <span class="form-label-note">What makes this bakery worth an episode? A few lines is plenty.</span>
             </label>
-            <textarea class="form-input form-textarea" id="f-desc" placeholder="What's the story behind this bakery?"></textarea>
+            <textarea class="form-input form-textarea" id="f-desc" placeholder="What's the story behind this bakery? A few lines is plenty."></textarea>
           </div>
           <div class="form-actions">
             <button type="button" class="wf-pill pill-dark" id="submit-bakery-btn">
