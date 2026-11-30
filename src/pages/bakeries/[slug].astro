@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { cld, W } from '../../lib/cloudinary.js';
 import { supabase } from '../../lib/supabase';
 import { withDraft, getDraft, readLocations } from '../../lib/cmsDraft';
+import { youtubeId } from '../../lib/youtubeId';
 import { verifyPreview } from '../../lib/previewToken';
 import { createClient } from '@supabase/supabase-js';
 import { env } from 'cloudflare:workers';
@@ -73,7 +74,7 @@ const data = {
   lng:            row.lng,
   description:    row.description,
   address:        row.address,
-  videoId:        (row as any).video_id        ?? null,
+  videoId:        youtubeId((row as any).video_id),
   mapLink:        (row as any).map_link        ?? null,
   images:         (row as any).images          ?? [],
   locations:      (row as any).locations       ?? null,
@@ -150,15 +151,15 @@ const bakeryBlocks = (mapPins.length ? mapPins : [null]).map((loc) =>
   })
 );
 const metaDescription =
-  data.description || data.name + ' — ' + data.category + ' bakery in ' + data.suburb + ', Melbourne.';
+  data.description || `${data.name}: an episode of (K)NEED, a documentary series on Melbourne's bakers.`;
 const jsonLd: unknown[] = [
   ...bakeryBlocks,
   ...(hasVideo
     ? [
         videoObjectLd({
-          name: data.hero_title ? `${data.hero_title} — ${data.name}` : `${data.name} — (K)NEED`,
+          name: data.hero_title ? `${data.name}: ${data.hero_title}` : `${data.name} | (K)NEED`,
           description: metaDescription,
-          videoId: data.videoId,
+          videoId: data.videoId as string, // hasVideo guarantees a valid ID here
           pageUrl: pagePath,
           date: data.date,
           duration: data.duration,
@@ -181,7 +182,7 @@ const jsonLd: unknown[] = [
   }
 </script>
 <BaseLayout
-  title={data.suburb ? `${data.name}, ${data.suburb}` : data.name}
+  title={(data.suburb || locationLabel) ? `${data.name}, ${data.suburb || locationLabel}` : data.name}
   description={metaDescription}
   image={data.thumbnail}
   ogType={hasVideo ? 'video.other' : 'website'}
@@ -222,7 +223,7 @@ const jsonLd: unknown[] = [
             </span>
             <span class="v2-story-nav-arrow">→</span>
           </a>
-        ) : (
+        ) : prevSlug ? (
           <a href="/bakeries" class="v2-story-nav-item v2-story-nav-next">
             <span class="v2-story-nav-meta" style="text-align:right;">
               <span class="v2-story-nav-label">Back to</span>
@@ -230,7 +231,7 @@ const jsonLd: unknown[] = [
             </span>
             <span class="v2-story-nav-arrow">→</span>
           </a>
-        )}
+        ) : null /* only one episode published: the left "Back to All Bakeries" is enough, a second on the right just repeats it */}
       </div>
       <div class="v2-hero-bg" style={`background-image: url('${heroImage}')`}></div>
       <video
@@ -652,7 +653,10 @@ const jsonLd: unknown[] = [
 .v2-hero-eyebrow {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  /* On a phone the three parts do not fit one line. Let them drop to a second
+     line as whole pieces, never broken mid-phrase into narrow columns. */
+  flex-wrap: wrap;
+  gap: 0.3rem 0.625rem;
   margin-bottom: 0.75rem;
   font-family: var(--font-cond);
   font-size: 0.6rem;
@@ -666,6 +670,7 @@ const jsonLd: unknown[] = [
   background: var(--amber);
   flex-shrink: 0;
 }
+.v2-eyebrow-tag, .v2-eyebrow-meta, .v2-eyebrow-dash { white-space: nowrap; }
 .v2-eyebrow-tag { color: var(--amber); }
 .v2-eyebrow-dash { color: rgba(242,237,230,0.2); }
 .v2-eyebrow-meta { color: rgba(242,237,230,0.5); }

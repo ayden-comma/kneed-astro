@@ -265,8 +265,8 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 
   // History: every send and "mark as sent" for this episode, newest first.
   const KIND_LABEL: Record<string, string> = {
-    all: 'Sent to all subscribers', again: 'Sent again to all subscribers',
-    new: 'Sent to new subscribers', mark: 'Marked as sent, no email',
+    all: 'Sent to all', again: 'Sent again to all',
+    new: 'Sent to new subscribers', mark: 'Marked as sent',
   };
   function fmtDateTime(s: string): string {
     const d = new Date(s);
@@ -285,11 +285,16 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       if (!data.ok) { inline.style.color = ERR_COLOR; inline.textContent = data.error ?? 'Could not load history'; return; }
       const rows = data.history ?? [];
       if (rows.length === 0) { inline.innerHTML = '<div data-history>Nothing recorded yet. Sends made before 30 Nov 2026 are not in the history.</div>'; return; }
-      inline.innerHTML = '<div data-history>' + rows.map(h => {
-        const people = h.kind === 'mark' ? '' : ` · ${h.recipient_count} ${h.recipient_count === 1 ? 'recipient' : 'recipients'}`;
-        const failed = h.failed_batches > 0 ? ` · ${h.failed_batches} batch(es) failed` : '';
-        const by = h.sent_by ? ` · ${esc(h.sent_by)}` : '';
-        return `<div style="padding:0.15rem 0;"><span style="color:var(--p-70);">${esc(fmtDateTime(h.created_at))}</span> · ${esc(KIND_LABEL[h.kind] ?? h.kind)}${people}${failed}${by}</div>`;
+      inline.innerHTML = '<div data-history class="announce-history">' + rows.map(h => {
+        const people = h.kind === 'mark' ? 'No email' : `${h.recipient_count} ${h.recipient_count === 1 ? 'recipient' : 'recipients'}`;
+        const failed = h.failed_batches > 0 ? `<span class="announce-history-warn">${h.failed_batches} batch(es) failed</span>` : '';
+        return `<div class="announce-history-row">
+          <span class="announce-history-when">${esc(fmtDateTime(h.created_at))}</span>
+          <span class="announce-history-kind announce-history-kind--${esc(h.kind)}">${esc(KIND_LABEL[h.kind] ?? h.kind)}</span>
+          <span class="announce-history-count">${esc(people)}</span>
+          <span class="announce-history-by">${esc(h.sent_by ?? '')}</span>
+          ${failed}
+        </div>`;
       }).join('') + '</div>';
     } catch {
       inline.style.color = ERR_COLOR; inline.textContent = 'Network error';

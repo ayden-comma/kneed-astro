@@ -81,6 +81,7 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
 
 <script>
   import { supabase } from '../../../lib/supabase';
+  import { adminConfirm } from '../../../lib/adminConfirm';
   import { currentAgeRange, AGE_RANGE_LABELS } from '../../../lib/ageRange';
 
   const memberId = window.location.pathname.split('/').filter(Boolean).pop() ?? '';
@@ -227,7 +228,7 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
   el('btn-send-reset').addEventListener('click', async () => {
     const email = _member?.email;
     if (!email) { showMsg('This member has no email to send a reset to.', 'error'); return; }
-    if (!confirm(`Send a password reset email to ${email}?`)) return;
+    if (!(await adminConfirm({ title: 'Send a password reset email?', body: `It goes to ${email}.`, confirmLabel: 'Send email' }))) return;
     const btn = el('btn-send-reset') as HTMLButtonElement;
     btn.disabled = true; btn.textContent = 'Sending…';
     try {

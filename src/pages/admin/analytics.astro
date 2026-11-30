@@ -9,6 +9,15 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     <h1 class="admin-page-title">Analytics</h1>
   </div>
 
+  <!-- ── HEADLINE NUMBERS, last 28 days ───────────────────────── -->
+  <div class="admin-stats" id="analytics-tiles">
+    <div class="admin-stat-card"><div class="admin-stat-num" id="tile-visitors">—</div><div class="admin-stat-label">Visitors</div></div>
+    <div class="admin-stat-card"><div class="admin-stat-num" id="tile-views">—</div><div class="admin-stat-label">Page views</div></div>
+    <div class="admin-stat-card"><div class="admin-stat-num" id="tile-plays">—</div><div class="admin-stat-label">Episode plays</div></div>
+    <div class="admin-stat-card"><div class="admin-stat-num" id="tile-signups">—</div><div class="admin-stat-label">Newsletter sign-ups</div></div>
+  </div>
+  <p style="margin:-1rem 0 1.5rem;font-size:0.78rem;line-height:1.5;color:var(--p-35);">Last 28 days, from Google Analytics. Only visitors who accept cookies are counted, so every number here is lower than the real one. For the true subscriber count, see Subscribers.</p>
+
   <!-- ── SITE: GA4 page views ─────────────────────────────────── -->
   <div class="admin-section">
     <div class="admin-section-title" style="display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
@@ -24,6 +33,22 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     </div>
     <div class="admin-section-title" style="margin-top:0.25rem;">Top Pages</div>
     <div id="analytics-top-pages" class="admin-table-wrap">
+      <div class="admin-empty">Loading…</div>
+    </div>
+  </div>
+
+  <!-- ── EPISODES: plays and completions ──────────────────────── -->
+  <div class="admin-section">
+    <div class="admin-section-title">Episodes — Last 28 Days</div>
+    <div id="analytics-films" class="admin-table-wrap">
+      <div class="admin-empty">Loading…</div>
+    </div>
+  </div>
+
+  <!-- ── SOURCES: where visits came from ──────────────────────── -->
+  <div class="admin-section">
+    <div class="admin-section-title">Where Visitors Came From — Last 28 Days</div>
+    <div id="analytics-sources" class="admin-table-wrap">
       <div class="admin-empty">Loading…</div>
     </div>
   </div>
@@ -76,7 +101,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       return;
     }
 
-    let json: { pageviews: any; topPages: any };
+    let json: { pageviews: any; topPages: any; totals?: any; sources?: any; films?: any; signups?: any };
     try {
       const res = await fetch('/api/analytics', {
         headers: { 'Authorization': `Bearer ${session.access_token}` },
@@ -93,8 +118,10 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       return;
     }
 
-    // ── Pageviews chart ──────────────────────────────────────────
     type GARow = { dimensionValues: { value: string }[]; metricValues: { value: string }[] };
+    renderExtras(json);
+
+    // ── Pageviews chart ──────────────────────────────────────────
     const pvRows: GARow[] = json.pageviews?.rows ?? [];
     const labels  = pvRows.map(r => fmtDate(r.dimensionValues[0].value));
     const pvData  = pvRows.map(r => Number(r.metricValues[0].value));
@@ -178,12 +205,75 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
               const views = Number(r.metricValues[0].value).toLocaleString();
               const dur   = fmtDuration(Number(r.metricValues[1].value));
               return `<tr>
-                <td class="admin-truncate" style="max-width:260px;color:var(--p-70);">${path}</td>
+                <td class="admin-truncate" style="max-width:260px;color:var(--p-70);">${esc(path)}</td>
                 <td style="text-align:right;color:var(--amber);font-family:var(--font-display);font-weight:200;font-size:1rem;">${views}</td>
                 <td style="text-align:right;color:var(--p-50);font-size:0.8rem;">${dur}</td>
               </tr>`;
             }).join('')}
           </tbody>
+        </table>`;
+    }
+  }
+
+  // ── Tiles, Episodes and Sources (the optional reports from /api/analytics) ──
+  // A report that failed arrives as null; its panel then says so and the rest carries on.
+  function renderExtras(json: { totals?: any; sources?: any; films?: any; signups?: any }) {
+    type Row = { dimensionValues?: { value: string }[]; metricValues: { value: string }[] };
+    const setText = (id: string, v: string) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+    const num = (v: unknown) => Number(v ?? 0).toLocaleString();
+    const TH = 'text-align:right;white-space:nowrap;';
+    const AMBER = 'text-align:right;color:var(--amber);font-family:var(--font-display);font-weight:200;font-size:1rem;';
+    const SOFT = 'text-align:right;color:var(--p-50);font-size:0.8rem;';
+
+    // Tiles
+    const t: Row | undefined = json.totals?.rows?.[0];
+    setText('tile-visitors', json.totals ? num(t?.metricValues[0]?.value) : 'n/a');
+    setText('tile-views',    json.totals ? num(t?.metricValues[2]?.value) : 'n/a');
+    setText('tile-signups',  json.signups ? num(json.signups.rows?.[0]?.metricValues?.[0]?.value) : 'n/a');
+
+    // Episodes: one line per page, plays beside completions.
+    const filmsEl = document.getElementById('analytics-films');
+    const byPage = new Map<string, { plays: number; done: number }>();
+    for (const r of ((json.films?.rows ?? []) as Row[])) {
+      const path = r.dimensionValues?.[0]?.value ?? '';
+      const ev   = r.dimensionValues?.[1]?.value ?? '';
+      const n    = Number(r.metricValues[0]?.value ?? 0);
+      const cur  = byPage.get(path) ?? { plays: 0, done: 0 };
+      if (ev === 'film_play') cur.plays += n;
+      if (ev === 'film_complete') cur.done += n;
+      byPage.set(path, cur);
+    }
+    const films = [...byPage.entries()].sort((a, b) => b[1].plays - a[1].plays);
+    setText('tile-plays', json.films ? num(films.reduce((s, [, v]) => s + v.plays, 0)) : 'n/a');
+    if (filmsEl) {
+      if (!json.films) filmsEl.innerHTML = '<div class="admin-empty">Couldn\'t load episode plays.</div>';
+      else if (films.length === 0) filmsEl.innerHTML = '<div class="admin-empty">No plays recorded yet. A play is counted when someone presses Watch and the episode starts.</div>';
+      else filmsEl.innerHTML = `
+        <table class="admin-table">
+          <thead><tr><th>Episode page</th><th style="${TH}">Plays</th><th style="${TH}">Watched to the end</th><th style="${TH}">Finish rate</th></tr></thead>
+          <tbody>${films.map(([path, v]) => `<tr>
+            <td class="admin-truncate" style="max-width:260px;color:var(--p-70);">${esc(path)}</td>
+            <td style="${AMBER}">${num(v.plays)}</td>
+            <td style="${SOFT}">${num(v.done)}</td>
+            <td style="${SOFT}">${v.plays > 0 ? Math.round((v.done / v.plays) * 100) + '%' : ''}</td>
+          </tr>`).join('')}</tbody>
+        </table>`;
+    }
+
+    // Sources
+    const srcEl = document.getElementById('analytics-sources');
+    const srcRows = (json.sources?.rows ?? []) as Row[];
+    if (srcEl) {
+      if (!json.sources) srcEl.innerHTML = '<div class="admin-empty">Couldn\'t load sources.</div>';
+      else if (srcRows.length === 0) srcEl.innerHTML = '<div class="admin-empty">No visits recorded yet.</div>';
+      else srcEl.innerHTML = `
+        <table class="admin-table">
+          <thead><tr><th>Source / medium</th><th style="${TH}">Visits</th><th style="${TH}">Visitors</th></tr></thead>
+          <tbody>${srcRows.map(r => `<tr>
+            <td class="admin-truncate" style="max-width:260px;color:var(--p-70);">${esc(r.dimensionValues?.[0]?.value ?? '')}</td>
+            <td style="${AMBER}">${num(r.metricValues[0]?.value)}</td>
+            <td style="${SOFT}">${num(r.metricValues[1]?.value)}</td>
+          </tr>`).join('')}</tbody>
         </table>`;
     }
   }

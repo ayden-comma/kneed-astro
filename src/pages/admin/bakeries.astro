@@ -178,8 +178,8 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
               <input class="admin-form-input" id="f-duration" placeholder="e.g. 06:42" />
             </div>
             <div class="admin-form-field">
-              <label class="admin-form-label" for="f-video-id">Video ID</label>
-              <input class="admin-form-input" id="f-video-id" placeholder="YouTube or Vimeo ID" />
+              <label class="admin-form-label" for="f-video-id">YouTube video</label>
+              <input class="admin-form-input" id="f-video-id" placeholder="Paste the video link, or its ID" />
             </div>
           </div>
 
@@ -356,6 +356,8 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 <script>
   import { supabase } from '../../lib/supabase';
   import { withDraft } from '../../lib/cmsDraft';
+  import { youtubeId } from '../../lib/youtubeId';
+  import { adminConfirm } from '../../lib/adminConfirm';
   import { initDraftUi } from '../../scripts/cms-draft-ui';
 
   // Admin CMS API (service role on the server). Drafts live in a private table,
@@ -967,7 +969,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       btn.addEventListener('click', async () => {
         const id   = (btn as HTMLElement).dataset.id!;
         const name = (btn as HTMLElement).dataset.name!;
-        if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+        if (!(await adminConfirm({ title: `Delete "${name}"?`, body: 'The bakery, its story and its locations are removed for good. This cannot be undone.', confirmLabel: 'Delete', danger: true }))) return;
         const res = await fetch('/api/admin-bakeries-cms', {
           method: 'POST',
           headers: await authHeaders(),
@@ -1313,6 +1315,18 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       return;
     }
 
+    // The video box takes one YouTube video: a link or an 11-character ID. A channel
+    // link, or anything else that is not a single video, is refused here so it can
+    // never reach the site as a broken player. A pasted link is stored as its ID.
+    const videoRaw = (field('f-video-id') as HTMLInputElement).value.trim();
+    const videoId  = youtubeId(videoRaw);
+    if (videoRaw && !videoId) {
+      showMsg(modalMsg, "The video box needs a link to one YouTube video (not the channel), or its ID. Leave it empty if the video isn't up yet.", 'error');
+      [draftBtn, previewBtn, publishBtn].forEach(b => { b.disabled = false; });
+      previewWin?.close();
+      return;
+    }
+
     const bodyHtml   = bodyEditor ? bodyEditor.getHTML() : '';
     const normalBody = bodyHtml === '<p></p>' ? null : bodyHtml || null;
 
@@ -1326,7 +1340,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       date:           (field('f-date') as HTMLInputElement).value.trim() || null,
       episode_number: parseInt((field('f-episode-number') as HTMLInputElement).value) || null,
       duration:       (field('f-duration') as HTMLInputElement).value.trim() || null,
-      video_id:       (field('f-video-id') as HTMLInputElement).value.trim() || null,
+      video_id:       videoId,
       map_link:       (field('f-map-link') as HTMLInputElement).value.trim() || null,
       quote:          (field('f-quote') as HTMLTextAreaElement).value.trim() || null,
       credits:        getCreditsData(),

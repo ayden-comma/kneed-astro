@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { cld, W } from '../../lib/cloudinary.js';
 import { supabase } from '../../lib/supabase';
 import { withDraft, getDraft, readLocations } from '../../lib/cmsDraft';
+import { youtubeId } from '../../lib/youtubeId';
 import { verifyPreview } from '../../lib/previewToken';
 import { createClient } from '@supabase/supabase-js';
 import { env } from 'cloudflare:workers';
@@ -54,7 +55,7 @@ const data = {
   category:       row.category,
   description:    row.description,
   thumbnail:      row.thumbnail,
-  videoId:        (row as any).video_id        ?? null,
+  videoId:        youtubeId((row as any).video_id),
   images:         (row as any).images          ?? [],
   quote:          (row as any).quote           ?? null,
   date:           (row as any).date            ?? null,
@@ -88,7 +89,7 @@ const jsonLd: unknown[] = [
         videoObjectLd({
           name: data.hero_title || data.name,
           description: metaDescription,
-          videoId: data.videoId,
+          videoId: data.videoId as string, // hasVideo guarantees a valid ID here
           pageUrl: pagePath,
           date: data.date,
           duration: data.duration,

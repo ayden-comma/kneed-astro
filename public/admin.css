@@ -1316,3 +1316,60 @@ th.th-sortable:hover { color: var(--parchment); }
   letter-spacing: 0.15em;
   color: rgba(242,237,230,0.35);
 }
+
+/* ── In-page confirm (src/lib/adminConfirm.ts) ─────────────────────── */
+.admin-confirm-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: center; padding: 1.25rem;
+  background: rgba(8,7,6,0.72); backdrop-filter: blur(3px);
+}
+.admin-confirm-box {
+  width: 100%; max-width: 26rem;
+  background: var(--surface-2); border: 1px solid var(--border-md);
+  border-radius: var(--r-card); padding: 1.5rem;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+}
+.admin-confirm-title {
+  font-family: var(--font-display); font-weight: 300; font-size: 1.125rem;
+  letter-spacing: 0.06em; color: var(--parchment); line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.admin-confirm-body { margin-top: 0.625rem; font-size: 0.875rem; line-height: 1.6; color: var(--p-50); overflow-wrap: anywhere; }
+.admin-confirm-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.5rem; }
+/* The one place red is a filled button: the final step of a delete. */
+.admin-confirm-danger { background: #dc4444; color: #fff; border-color: #dc4444; }
+.admin-confirm-box .admin-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+/* Row Delete buttons rest quiet and only turn red on hover, so a list is not a
+   column of red next to every Edit. The confirm box above carries the warning. */
+.btn-del-bakery.admin-btn-danger, .btn-del-article.admin-btn-danger {
+  background: transparent; color: var(--p-50); border-color: var(--border-md);
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.btn-del-bakery.admin-btn-danger:hover, .btn-del-article.admin-btn-danger:hover {
+  background: rgba(239,68,68,0.1); color: #f87171; border-color: rgba(239,68,68,0.3); opacity: 1;
+}
+
+/* ── Announce: the line under a row's buttons (confirm text, results, history) ── */
+.announce-inline:not(:empty) {
+  margin-top: 0.75rem !important; padding: 0.75rem 0.875rem;
+  background: rgba(242,237,230,0.03); border: 1px solid var(--border);
+  border-radius: 0.625rem; max-width: 46rem;
+}
+.announce-history { display: flex; flex-direction: column; }
+.announce-history-row {
+  display: grid; grid-template-columns: 10.5rem 11rem 7rem 1fr; gap: 0.75rem; align-items: baseline;
+  padding: 0.45rem 0; border-top: 1px solid var(--border); font-size: 0.8rem;
+}
+.announce-history-row:first-child { border-top: none; padding-top: 0.1rem; }
+.announce-history-row:last-child { padding-bottom: 0.1rem; }
+.announce-history-when { color: var(--p-70); font-variant-numeric: tabular-nums; }
+.announce-history-kind { color: var(--parchment); }
+.announce-history-kind--mark { color: var(--p-50); }
+.announce-history-kind--new { color: var(--amber); }
+.announce-history-count { color: var(--p-50); font-variant-numeric: tabular-nums; }
+.announce-history-by { color: var(--p-35); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.announce-history-warn { grid-column: 1 / -1; color: #f87171; }
+@media (max-width: 760px) {
+  .announce-history-row { grid-template-columns: 1fr 1fr; gap: 0.2rem 0.75rem; }
+}

@@ -81,6 +81,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 
 <script>
   import { supabase } from '../../lib/supabase';
+  import { adminConfirm } from '../../lib/adminConfirm';
 
   async function authHeaders(): Promise<HeadersInit> {
     const { data: { session } } = await supabase.auth.getSession();
@@ -253,7 +254,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
             };
           }
         } else {
-          if (!confirm('Delete this comment?')) return;
+          if (!(await adminConfirm({ title: 'Delete this comment?', body: 'This cannot be undone.', confirmLabel: 'Delete', danger: true }))) return;
           const { error } = await supabase.from('comments').delete().eq('id', id);
           if (error) { showMsg(error.message, 'error'); return; }
           _allRows = _allRows.filter(r => r.id !== id);

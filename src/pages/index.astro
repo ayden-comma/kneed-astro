@@ -4,6 +4,8 @@ import { supabase } from '../lib/supabase';
 import { HIDE_ARTICLES, HIDE_MAP } from '../config/features';
 import { cld, W } from '../lib/cloudinary.js';
 import { comingSoonFor } from '../config/comingSoon';
+import { youtubeId } from '../lib/youtubeId';
+import { seriesLd } from '../lib/structuredData';
 
 export const prerender = false;
 
@@ -16,7 +18,7 @@ const [{ data: bakeryRows }, { data: articleRows }, { data: heroFeatureRows }] =
 const bakeries = (bakeryRows ?? []).map((b: any) => ({
   slug: b.slug, name: b.name, suburb: b.suburb, category: b.category,
   episode_number: b.episode_number ?? null,
-  thumbnail: cld(b.thumbnail, W.CARD) || (b.video_id ? `https://img.youtube.com/vi/${b.video_id}/maxresdefault.jpg` : '/images/og-default.jpg'),
+  thumbnail: cld(b.thumbnail, W.CARD) || (youtubeId(b.video_id) ? `https://img.youtube.com/vi/${youtubeId(b.video_id)}/maxresdefault.jpg` : '/images/og-default.jpg'),
 }));
 const comingSoon = comingSoonFor(bakeries.map(b => b.slug));
 const kneedToKnow = (articleRows ?? []).map((a: any) => ({
@@ -76,7 +78,7 @@ if (heroFeatureRows && heroFeatureRows.length > 0) {
           bakery: (b.name && b.name.trim().toLowerCase() !== String(bTitle).trim().toLowerCase()) ? b.name : '',
           subtitle: (b.hero_subtitle && b.hero_subtitle.trim().toLowerCase() !== String(bTitle).trim().toLowerCase()) ? b.hero_subtitle : '',
           ep: b.episode_number ?? null,
-          image: cld(b.hero_image_url || b.thumbnail, W.HERO) || (b.video_id ? `https://img.youtube.com/vi/${b.video_id}/maxresdefault.jpg` : '/images/og-default.jpg'),
+          image: cld(b.hero_image_url || b.thumbnail, W.HERO) || (youtubeId(b.video_id) ? `https://img.youtube.com/vi/${youtubeId(b.video_id)}/maxresdefault.jpg` : '/images/og-default.jpg'),
           bgWord: b.hero_bg_word || b.name.split(' ')[0].toUpperCase(),
           slug: `/bakeries/${b.slug}`,
         } as HeroSlide;
@@ -100,7 +102,7 @@ if (heroSlides.length === 0) {
 }
 ---
 
-<BaseLayout title="(K)NEED | Bread, pastry and the bakers who live it" fullTitle description="(K)NEED is a documentary series from Comma Films. Step past the counter and into the kitchens of Melbourne's bakers. Episode 01 is out now." hideSubmitBanner={HIDE_MAP}>
+<BaseLayout title="(K)NEED | Bread, pastry and the bakers who live it" fullTitle jsonLd={[seriesLd()]} description="(K)NEED is a documentary series from Comma Films. Step past the counter and into the kitchens of Melbourne's bakers. Episode 01 is out now." hideSubmitBanner={HIDE_MAP}>
   <main>
 
     <!-- CINEMATIC HERO -->

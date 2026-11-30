@@ -3,6 +3,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { supabase } from '../../lib/supabase';
 import { cld, W } from '../../lib/cloudinary.js';
 import { comingSoonFor } from '../../config/comingSoon';
+import { youtubeId } from '../../lib/youtubeId';
+import { episodeListLd, breadcrumbLd } from '../../lib/structuredData';
 
 export const prerender = false;
 
@@ -18,7 +20,7 @@ const bakeryList = (bakeryRows ?? []).map((b: any) => ({
   suburb: b.suburb,
   category: b.category,
   hours: b.hours,
-  thumbnail: cld(b.thumbnail, W.CARD) || (b.video_id ? `https://img.youtube.com/vi/${b.video_id}/maxresdefault.jpg` : '/images/og-default.jpg'),
+  thumbnail: cld(b.thumbnail, W.CARD) || (youtubeId(b.video_id) ? `https://img.youtube.com/vi/${youtubeId(b.video_id)}/maxresdefault.jpg` : '/images/og-default.jpg'),
   description: b.description,
   search: ((b.name ?? '') + ' ' + (b.suburb ?? '') + ' ' + (b.category ?? '')).toLowerCase(),
 }));
@@ -32,7 +34,7 @@ const showSearch = bakeryList.length >= 6;
 const SERIES_PLACE = 'Melbourne';
 ---
 
-<BaseLayout title={`${SERIES_PLACE} bakery documentaries`} description="Every bakery in the (K)NEED series. Watch the episode, read the story and find where to buy the bread.">
+<BaseLayout title={`${SERIES_PLACE} bakery documentaries`} jsonLd={[episodeListLd(bakeryList.map(b => ({ name: b.name, path: '/bakeries/' + b.slug }))), breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Bakeries', path: '/bakeries' }])]} description="Every bakery in the (K)NEED series. Watch the episode, read the story and find where to buy the bread.">
 
   <main class="wf-container py-page">
 

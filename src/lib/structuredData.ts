@@ -90,6 +90,44 @@ export function webSiteLd() {
   };
 }
 
+/**
+ * The series itself, for the home page. Tells search engines that (K)NEED is a
+ * documentary series made by Comma Films, which is the entity the SEO notes
+ * (claude/local-seo-decisions.md) set out to establish. Every value is a plain
+ * fact already stated on the site.
+ */
+export function seriesLd() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'TVSeries',
+    '@id': `${SITE_URL}/#series`,
+    name: SITE_NAME,
+    url: SITE_URL,
+    description: 'A cultural and culinary exploration of bread and pastry, told through the bakers who live it.',
+    genre: 'Documentary',
+    inLanguage: 'en-AU',
+    countryOfOrigin: { '@type': 'Country', name: 'Australia' },
+    productionCompany: { '@type': 'Organization', name: 'Comma Films', url: 'https://commafilms.com.au/' },
+    publisher: { '@id': `${SITE_URL}/#organization` },
+    sameAs: SAME_AS,
+  };
+}
+
+/** The list of published episodes, for the /bakeries hub page. */
+export function episodeListLd(items: { name: string; path: string }[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: `${SITE_NAME} episodes`,
+    itemListElement: items.map((it, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: it.name,
+      url: abs(it.path),
+    })),
+  };
+}
+
 export interface BakeryLdInput {
   name: string;
   url: string;

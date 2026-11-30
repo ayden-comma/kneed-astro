@@ -78,8 +78,43 @@ export const GET: APIRoute = async ({ request }) => {
       }),
     ]);
 
+    // Extra reports for the admin Analytics page (added 2026-11-30). Each is optional:
+    // if one fails it comes back as null and the page shows that panel as unavailable,
+    // so a problem here can never take the page-view chart down with it.
+    const range = [{ startDate: '28daysAgo', endDate: 'today' }];
+    const optional = async (body: object) => {
+      try { return await runReport(propertyId, token, body); }
+      catch (e) { console.error('[analytics] optional report failed:', (e as Error).message); return null; }
+    };
+    const [totals, sources, films, signups] = await Promise.all([
+      // Headline numbers.
+      optional({ dateRanges: range, metrics: [{ name: 'activeUsers' }, { name: 'sessions' }, { name: 'screenPageViews' }] }),
+      // Where visits came from, e.g. "instagram / social", "bakery / qr".
+      optional({
+        dateRanges: range,
+        dimensions: [{ name: 'sessionSourceMedium' }],
+        metrics: [{ name: 'sessions' }, { name: 'activeUsers' }],
+        orderBys: [{ metric: { metricName: 'sessions' }, desc: true }],
+        limit: 10,
+      }),
+      // Episode plays and completions, per page (events from src/scripts/filmAnalytics.ts).
+      optional({
+        dateRanges: range,
+        dimensions: [{ name: 'pagePath' }, { name: 'eventName' }],
+        metrics: [{ name: 'eventCount' }],
+        dimensionFilter: { filter: { fieldName: 'eventName', inListFilter: { values: ['film_play', 'film_complete'] } } },
+        limit: 200,
+      }),
+      // Newsletter sign-ups recorded by GA (only visitors who accepted cookies).
+      optional({
+        dateRanges: range,
+        metrics: [{ name: 'eventCount' }],
+        dimensionFilter: { filter: { fieldName: 'eventName', stringFilter: { value: 'newsletter_signup' } } },
+      }),
+    ]);
+
     return new Response(
-      JSON.stringify({ pageviews, topPages }),
+      JSON.stringify({ pageviews, topPages, totals, sources, films, signups }),
       { status: 200, headers: { 'Content-Type': 'application/json' } },
     );
   } catch (e) {
