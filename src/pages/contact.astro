@@ -1,41 +1,34 @@
 ---
 export const prerender = false;
 import BaseLayout from '../layouts/BaseLayout.astro';
+// Layout and copy: claude/contact-page-brief.md (mock-up "Contact (K)Need",
+// 2026-09-21). Header plate, one paragraph with the address inline, one button.
+// The banner stays hidden: the button already points at /submit.
 ---
 
-<BaseLayout title="Contact" description="Get in touch with (K)NEED — a Comma Films production." hideSubmitBanner={true}>
-  <main class="wf-container py-page">
+<BaseLayout title="Contact" description="Press, screenings, licensing. Get in touch with (K)NEED, a Comma Films production, at hello@kneed.tv." hideSubmitBanner={true}>
+  <main>
 
-    <div class="wf-page-head">
-      <div class="wf-eyebrow">Get in touch</div>
-      <h1 class="wf-page-h1">Contact</h1>
-      <p class="wf-page-intro">For anything about (K)NEED or Comma Films, email us at <a href="mailto:hello@kneed.tv" style="color:var(--amber);">hello@kneed.tv</a>.</p>
-    </div>
-
-    <div class="simple-body">
-      <!-- [DRAFT — Ayden to approve/polish. Added 2026-08-13 per P1.3.] -->
-      <p><strong style="color:var(--parchment);">Bakers.</strong> If you think your bakery belongs in the series, or you know one that does, that's the fastest way to reach us — every episode starts as a suggestion.</p>
-      <p style="margin-top:1.25rem;">
-        <a href="/submit" class="wf-pill pill-dark">Suggest a bakery</a>
-      </p>
-      <p style="margin-top:2rem;"><strong style="color:var(--parchment);">Press and partnerships.</strong> For screenings, licensing, media enquiries or working with Comma Films on something bread-adjacent, email us — a human reads everything.</p>
-      <p><strong style="color:var(--parchment);">Corrections.</strong> Spotted something wrong in a film or on a bakery page? Tell us and we'll fix it.</p>
-
-      <div class="footer-social" style="margin-top:2.5rem;">
-        <a class="social-icon-btn" href="https://www.instagram.com/kneedtv" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-        </a>
-        <a class="social-icon-btn" href="https://www.tiktok.com/@kneedtv" target="_blank" rel="noopener noreferrer" aria-label="TikTok">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.75a4.85 4.85 0 0 1-1.01-.06z"/></svg>
-        </a>
-        <a class="social-icon-btn" href="https://www.facebook.com/kneedtv" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
-        </a>
-        <a class="social-icon-btn" href="https://www.youtube.com/@kneedtv" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46a2.78 2.78 0 0 0-1.95 1.96A29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.95 1.95C5.12 20 12 20 12 20s6.88 0 8.59-.47a2.78 2.78 0 0 0 1.95-1.95A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/><polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02"/></svg>
-        </a>
+    <figure class="pp-plate pp-plate--short">
+      <img src="/images/kneed-site-contact-01.jpg" alt="" width="1600" height="700" fetchpriority="high" />
+      <div class="pp-plate-inner">
+      <a class="pp-back" href="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Back home
+      </a>
+        <div class="pp-rule"></div>
+        <h1 class="pp-head">Flour, water, salt.</h1>
       </div>
-    </div>
+    </figure>
+
+    <section class="pp-shell pp-top">
+      <p class="wf-eyebrow">Contact</p>
+      <p class="pp-lead">Press, screenings, licensing.<br />Let's talk bread. <a href="mailto:hello@kneed.tv">hello@kneed.tv</a></p>
+    </section>
+
+    <section class="pp-shell pp-action">
+      <a class="wf-pill pill-dark" href="/submit">Suggest a bakery</a>
+    </section>
 
   </main>
 </BaseLayout>

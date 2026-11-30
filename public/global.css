@@ -3232,3 +3232,113 @@ img[data-align="center"] { display: block; margin: 0 auto 1rem; float: none; }
 .bak-card.is-soon .bak-card-img, .bak-card.is-soon:hover .bak-card-img { filter: grayscale(0.6) brightness(0.55); transform: none; }
 .bak-card.is-soon .bak-card-title { color: var(--p-70); }
 .bak-card-cat-soon { background: rgba(14,12,10,0.72); color: var(--p-70); border: 1px solid var(--border); }
+
+/* ── ABOUT + CONTACT: header plate pages (briefs: claude/about-page-brief.md,
+   claude/contact-page-brief.md) ──────────────────────────────────────────
+   One rule holds these pages together: every left edge sits on the same line.
+   The plate image bleeds edge to edge, but the text inside it is held to the
+   same 56rem shell as everything below it. */
+.pp-shell { max-width: 56rem; margin-inline: auto; padding-inline: var(--px); }
+.pp-measure { max-width: 40rem; }
+
+/* <figure> has a 40px side margin by default; left in, it stops the plate
+   being full-bleed and knocks its heading out of line with the text below. */
+.pp-plate {
+  margin: 0;
+  position: relative; width: 100%;
+  min-height: clamp(25rem, 48vw, 35rem);
+  display: grid; align-items: center; overflow: hidden;
+  border-bottom: 1px solid var(--border); background: var(--ink);
+}
+.pp-plate--short { min-height: clamp(17rem, 30vw, 23rem); }
+.pp-plate > img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: 68% 50%;
+}
+.pp-plate--short > img { object-position: 62% 46%; }
+.pp-plate::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(100deg,
+    rgba(14,12,10,0.97) 0%, rgba(14,12,10,0.95) 42%,
+    rgba(14,12,10,0.70) 64%, rgba(14,12,10,0.36) 100%);
+}
+.pp-plate-inner {
+  position: relative; z-index: 1;
+  max-width: 56rem; margin-inline: auto; width: 100%;
+  padding-inline: var(--px);
+  padding-block: clamp(3rem, 7vw, 4.5rem);
+}
+.pp-plate--short .pp-plate-inner { padding-block: clamp(2.5rem, 6vw, 3.5rem); }
+/* Back link floats over the image, a step brighter than the usual back link. */
+.pp-back {
+  position: absolute; top: clamp(1.5rem, 3vw, 2.25rem); left: var(--px);
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  font-family: var(--font-cond); font-size: 0.62rem; font-weight: 500;
+  letter-spacing: 0.2em; text-transform: uppercase; color: var(--p-50);
+  transition: color 0.18s;
+}
+.pp-back:hover { color: var(--parchment); }
+.pp-back svg { width: 1rem; height: 1rem; }
+.pp-rule { width: 2.75rem; height: 1px; background: var(--amber); margin: 0 0 clamp(1.5rem, 3vw, 2.25rem); }
+/* Display size, so tracking drops from the site's 0.1em: at 3rem the words
+   stop holding together with that much air. */
+.pp-head {
+  margin: 0; max-width: 18ch;
+  font-family: var(--font-display); font-weight: 200; text-transform: uppercase;
+  font-size: clamp(1.75rem, 5.4vw, 3.25rem);
+  line-height: 1.16; letter-spacing: 0.055em;
+  color: var(--parchment); text-wrap: balance;
+}
+.pp-plate--short .pp-head { max-width: 20ch; font-size: clamp(1.625rem, 4.8vw, 2.875rem); text-wrap: pretty; }
+
+.pp-top { padding-block: clamp(2.75rem, 5vw, 4rem) 0; }
+/* Eyebrow on these two pages: 12px, the floor for label text (the site default is ~9px). */
+.pp-top .wf-eyebrow { margin: 0 0 0.625rem; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.32em; }
+/* The About title runs the full 56rem column (three long lines, not five short
+   ones). pretty, never balance: balance pulls the lines back off the edge. */
+.pp-title {
+  font-family: var(--font-display); font-weight: 200; text-transform: uppercase;
+  letter-spacing: 0.1em; font-size: clamp(1.25rem, 3vw, 2rem);
+  line-height: 1.38; color: var(--parchment); margin: 0; text-wrap: pretty;
+}
+.pp-opening { padding-block: clamp(2.75rem, 5vw, 4rem); }
+.pp-prose {
+  display: flex; flex-direction: column; gap: 1.5rem;
+  font-size: 1.0625rem; line-height: 1.88; font-weight: 300; color: var(--p-50);
+}
+.pp-prose p { margin: 0; }
+/* About runs to five paragraphs: a tighter line than the two-paragraph default. */
+.pp-prose--about { line-height: 1.7; }
+/* Sign-off. Not amber: amber is already the eyebrow and the banner on this page. */
+.pp-prose .pp-signoff { margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.3rem; line-height: 1.4; }
+.pp-signoff-name {
+  font-family: var(--font-cond); font-weight: 500; font-size: 0.875rem;
+  letter-spacing: 0.16em; text-transform: uppercase; color: var(--parchment);
+}
+.pp-signoff-role {
+  font-family: var(--font-cond); font-weight: 500; font-size: 0.75rem;
+  letter-spacing: 0.16em; text-transform: uppercase; color: var(--p-50);
+}
+/* Contact: the paragraph is the design element, with the address inline in amber. */
+.pp-lead {
+  margin: 0; max-width: 34rem;
+  font-size: clamp(1.125rem, 1.9vw, 1.3125rem); line-height: 1.7;
+  font-weight: 300; color: var(--p-70);
+}
+.pp-lead a {
+  color: var(--amber); border-bottom: 1px solid rgba(200,131,58,0.4);
+  padding-bottom: 0.05em; white-space: nowrap;
+  transition: color 0.18s, border-color 0.18s;
+}
+.pp-lead a:hover { color: var(--amber-lt); border-color: var(--amber-lt); }
+.pp-action { padding-block: clamp(2.25rem, 4.5vw, 3.25rem) clamp(1rem, 3vw, 2rem); }
+
+@media (max-width: 720px) {
+  .pp-plate > img { object-position: 74% 50%; }
+  .pp-plate--short > img { object-position: 70% 46%; }
+  .pp-plate::after {
+    background: linear-gradient(170deg,
+      rgba(14,12,10,0.93) 0%, rgba(14,12,10,0.88) 45%, rgba(14,12,10,0.66) 100%);
+  }
+  .pp-plate--short .pp-head { max-width: 100%; }
+}

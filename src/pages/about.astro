@@ -1,37 +1,50 @@
 ---
 export const prerender = false;
 import BaseLayout from '../layouts/BaseLayout.astro';
+// Layout: claude/about-page-brief.md (mock-up "About (K)Need", 2026-09-21).
+// Four blocks: header plate, title, body text, then the site-wide banner that
+// BaseLayout adds. Copy supplied by Ayden 2026-11-30.
+
+// The body is written in the first person, so it needs a name under it. The
+// sign-off stays hidden until this is filled in, so no placeholder can go live.
+const SIGN_NAME = 'Will';
 ---
 
-<BaseLayout title="About" description="About (K)NEED — a cultural and culinary exploration of bread and pastry, told through the bakers who live it.">
-  <main class="wf-container py-page">
+<BaseLayout title="About" description="(K)NEED is a cultural and culinary exploration of bread and pastry, told through the bakers who live it. A documentary series from Comma Films.">
+  <main>
 
-    <div class="wf-page-head">
-      <div class="wf-eyebrow">About</div>
-      <h1 class="wf-page-h1">(K)NEED is a love letter to good bread.</h1>
-      <p class="wf-page-intro">A cultural and culinary exploration of bread and pastry, told through the bakers who live it.</p>
-    </div>
+    <figure class="pp-plate">
+      <img src="/images/kneed-site-about-01.jpg" alt="" width="1600" height="900" fetchpriority="high" />
+      <div class="pp-plate-inner">
+      <a class="pp-back" href="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Back home
+      </a>
+        <div class="pp-rule"></div>
+        <h1 class="pp-head">(K)NEED is a love letter<br />to good bread.</h1>
+      </div>
+    </figure>
 
-    <p class="about-creed">Flour, water, salt.</p>
+    <section class="pp-shell pp-top">
+      <p class="wf-eyebrow">About</p>
+      <h2 class="pp-title">A cultural and culinary exploration of bread and pastry, told through the bakers who live it.</h2>
+    </section>
 
-    <div class="simple-body">
-      <p>We believe the best bakeries are more than places to buy bread; they are neighbourhood anchors, living archives of craft, and windows into the people who shape the food we eat.</p>
-      <p>Each story is a short portrait of a baker and their space, the early mornings, the flour-dusted hands, the ovens that never cool. We travel across the globe to find the people doing it properly, and we tell their stories with the care they deserve.</p>
-    </div>
+    <section class="pp-shell pp-opening">
+      <div class="pp-prose pp-prose--about pp-measure">
+        <p>Like a lot of people, I started baking during lockdown. Most of what came out of the oven was inedible. What I learned instead was how fragile three ingredients can be: flour, water, salt, and time doing whatever it likes with them. Good bread is easy to make. Great bread is harder. The perfect loaf is impossible.</p>
+        <p>Leave the dough too long and you get flat bread. Not long enough, and you get flat bread.</p>
+        <p>I've spent my working life making documentaries, so the obsession soon shifted from the bread to the people who make it. Bakers start in the middle of the night, every night, feeding a neighbourhood that rarely sees them. Somewhere along the way we stopped noticing who was behind the loaf.</p>
+        <p>Each episode of (K)NEED is one bakery and one loaf: why they bake it, how they learned, and what keeps them at the bench at 2am. No host, no rankings, no scores. Just the baker, in their own words, in the space where the work happens.</p>
+        <p>Ayden and I started (K)NEED to put the baker back in the picture.</p>
+        {SIGN_NAME && (
+          <p class="pp-signoff">
+            <span class="pp-signoff-name">{SIGN_NAME}</span>
+            <span class="pp-signoff-role">Director, (K)NEED</span>
+          </p>
+        )}
+      </div>
+    </section>
 
   </main>
 </BaseLayout>
-
-<style>
-  .about-creed {
-    margin-top: 2.25rem;
-    font-size: 1.25rem;
-    line-height: 1.6;
-    font-weight: 300;
-    letter-spacing: 0.02em;
-    color: var(--amber);
-  }
-  @media (min-width: 768px) {
-    .about-creed { font-size: 1.4375rem; }
-  }
-</style>
