@@ -119,6 +119,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, consent_source: 'signup_form' }),
         }).catch((e) => console.error('[signup] newsletter opt-in failed:', e));
+        // GA4 key event. gtag only exists after cookie consent; no consent, no event.
+        (window as unknown as { gtag?: (...a: unknown[]) => void }).gtag?.('event', 'newsletter_signup', { method: 'signup_form' });
       }
       // Success: swap the whole card to the confirmation state — leaving the
       // filled form up made it look like the click hadn't registered.

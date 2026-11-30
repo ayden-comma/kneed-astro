@@ -20,7 +20,7 @@ export const POST: APIRoute = async ({ request }) => {
       status: 302,
       headers: {
         'Location': '/',
-        'Set-Cookie': `kneed_unlocked=${UNLOCK_TOKEN}; Path=/; Max-Age=${MAX_AGE}; HttpOnly; SameSite=Lax`,
+        'Set-Cookie': `kneed_unlocked=${UNLOCK_TOKEN}; Path=/; Max-Age=${MAX_AGE}; HttpOnly; Secure; SameSite=Lax`,
       },
     });
   }

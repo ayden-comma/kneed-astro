@@ -1168,6 +1168,8 @@ if (heroSlides.length === 0) {
           showError(data.error || 'Something went wrong. Please try again.');
           return;
         }
+        // GA4 key event. gtag only exists after cookie consent; no consent, no event.
+        (window as unknown as { gtag?: (...a: unknown[]) => void }).gtag?.('event', 'newsletter_signup', { method: 'homepage_form' });
         let loggedIn = false;
         try {
           const { data: { session } } = await supabase.auth.getSession();

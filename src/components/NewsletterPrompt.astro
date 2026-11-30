@@ -212,6 +212,8 @@ import { cld, W } from '../lib/cloudinary.js';
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ email, consent_source: 'signup_prompt' }),
         });
+        // GA4 key event. gtag only exists after cookie consent; no consent, no event.
+        (window as unknown as { gtag?: (...a: unknown[]) => void }).gtag?.('event', 'newsletter_signup', { method: 'signup_prompt' });
       } catch (e) { console.error('[nl-prompt] subscribe failed:', e); }
       await markPrompted();
     };
