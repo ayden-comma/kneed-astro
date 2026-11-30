@@ -20,12 +20,6 @@ import { GATE_ENABLED } from '../config/features';
 
 const SITE_URL = 'https://kneed.tv';
 const LOGO_URL = 'https://res.cloudinary.com/dwffvgcj1/image/upload/v1786232421/K_NEED_LOGO_-_LIGHT_LG_lstkle.png';
-const PREHEADER = 'Every new episode and bakery story, straight to your inbox.';
-const INTRO = "Welcome to (K)NEED, a cultural and culinary exploration of bread and pastry, told through the bakers who live it. You're on the list, so you'll be first to see every new episode.";
-const PRIMARY_CTA_URL = 'https://kneed.tv/bakeries';
-const PRIMARY_CTA_LABEL = 'Explore the bakeries';
-const SECONDARY_CTA_URL = 'https://kneed.tv/contact';
-const SECONDARY_CTA_LABEL = 'Suggest a bakery';
 const INSTAGRAM_URL = 'https://www.instagram.com/kneedtv';
 const TIKTOK_URL = 'https://www.tiktok.com/@kneedtv';
 const YOUTUBE_URL = 'https://www.youtube.com/@kneedtv';
@@ -48,6 +42,16 @@ const PRELAUNCH_CTA_LABEL = 'Watch the teaser&nbsp;&middot;&nbsp;1:45'; // nbsp:
 const PRELAUNCH_SIGNOFF   = 'See you in the kitchen.';
 const PRELAUNCH_FOOTER    = 'You&rsquo;re getting this because you signed up at kneed.tv.';
 
+// After launch (gate off) the welcome keeps the same approved story copy. Only the
+// block under it changes: the poster and button lead to the episodes on the site,
+// not the teaser on YouTube, and the dated caption goes. Worded so it stays true
+// for someone who signs up months from now (2026-11-30).
+const LIVE_PREHEADER = 'The lights are already on in the bakery.';
+const LIVE_CTA_URL   = 'https://kneed.tv/bakeries?utm_source=newsletter&utm_medium=email&utm_campaign=welcome';
+const LIVE_CAPTION   = 'New Series';
+const LIVE_CTA_LABEL = 'Watch now';
+const LIVE_IMG_ALT   = 'Watch (K)NEED';
+
 export const WELCOME_SUBJECT  = GATE_ENABLED ? PRELAUNCH_SUBJECT : 'Welcome to (K)NEED';
 export const WELCOME_FROM     = GATE_ENABLED ? '"(K)NEED" <hello@mail.kneed.tv>' : '"(K)NEED" <hello@mail.kneed.tv>';
 export const WELCOME_REPLY_TO = 'hello@kneed.tv';
@@ -61,7 +65,12 @@ const F_BODY  = "'Barlow',Helvetica,Arial,sans-serif";
 const EYEBROW = '#8f5a1f';
 const SLATE   = '#57504a';
 
-function prelaunchContent(): string {
+// One layout for both versions; `live` swaps the block under the story copy.
+function storyContent(live: boolean): string {
+  const ctaUrl   = live ? LIVE_CTA_URL   : PRELAUNCH_CTA_URL;
+  const caption  = live ? LIVE_CAPTION   : PRELAUNCH_CAPTION;
+  const ctaLabel = live ? LIVE_CTA_LABEL : PRELAUNCH_CTA_LABEL;
+  const imgAlt   = live ? LIVE_IMG_ALT   : 'Watch the (K)NEED teaser';
   const para = (t: string, extra = '') =>
     `<p style="font-family:${F_BODY};font-size:16px;line-height:1.7;color:#2b2724;margin:0 auto 18px;max-width:460px;${extra}">${t}</p>`;
   return `
@@ -83,20 +92,20 @@ function prelaunchContent(): string {
 
     <tr>
     <td style="padding:18px 0 0;">
-      <a href="${PRELAUNCH_CTA_URL}" style="text-decoration:none;display:block;">
-        <img src="${PRELAUNCH_POSTER}" width="600" alt="Watch the (K)NEED teaser" style="display:block;width:100%;max-width:600px;height:auto;background:#0e0c0a;color:#f2ede6;font-family:${F_HEAD};font-size:18px;letter-spacing:0.1em;text-align:center;">
+      <a href="${ctaUrl}" style="text-decoration:none;display:block;">
+        <img src="${PRELAUNCH_POSTER}" width="600" alt="${imgAlt}" style="display:block;width:100%;max-width:600px;height:auto;background:#0e0c0a;color:#f2ede6;font-family:${F_HEAD};font-size:18px;letter-spacing:0.1em;text-align:center;">
       </a>
     </td>
     </tr>
 
     <tr>
     <td class="px" align="center" style="padding:16px 40px 38px;">
-      <div style="font-family:${F_LABEL};font-weight:600;font-size:12px;letter-spacing:0.28em;text-transform:uppercase;color:${EYEBROW};">${PRELAUNCH_CAPTION}</div>
+      <div style="font-family:${F_LABEL};font-weight:600;font-size:12px;letter-spacing:0.28em;text-transform:uppercase;color:${EYEBROW};">${caption}</div>
       <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:22px auto 0;">
       <tr>
       <td align="center" bgcolor="#c8833a" style="background:#c8833a;border-radius:6px;">
-        <a class="btn" href="${PRELAUNCH_CTA_URL}" style="display:inline-block;font-family:${F_LABEL};font-weight:600;font-size:13px;letter-spacing:0.14em;text-transform:uppercase;color:#0e0c0a;text-decoration:none;padding:15px 26px;border-radius:6px;">
-          ${PRELAUNCH_CTA_LABEL}
+        <a class="btn" href="${ctaUrl}" style="display:inline-block;font-family:${F_LABEL};font-weight:600;font-size:13px;letter-spacing:0.14em;text-transform:uppercase;color:#0e0c0a;text-decoration:none;padding:15px 26px;border-radius:6px;">
+          ${ctaLabel}
         </a>
       </td>
       </tr>
@@ -106,65 +115,11 @@ function prelaunchContent(): string {
     </tr>`;
 }
 
-function fullContent(): string {
-  return `
-    <tr>
-    <td class="px" align="center" style="padding:44px 40px 20px;">
-      <div style="font-family:${F_LABEL};font-weight:600;font-size:12px;letter-spacing:0.28em;text-transform:uppercase;color:${EYEBROW};">Welcome</div>
-      <h1 class="h1" style="font-family:${F_HEAD};font-weight:300;font-size:34px;letter-spacing:0.1em;text-transform:uppercase;color:#0e0c0a;margin:14px 0 0;line-height:1.15;">You're in</h1>
-    </td>
-    </tr>
-
-    <tr>
-    <td class="px" align="center" style="padding:8px 40px 30px;">
-      <p style="font-family:${F_BODY};font-size:16px;line-height:1.7;color:#2b2724;margin:0 auto;max-width:440px;">
-        ${INTRO}
-      </p>
-    </td>
-    </tr>
-
-    <tr>
-    <td class="px" style="padding:0 40px 8px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #d8cfc2;border-bottom:1px solid #d8cfc2;">
-        <tr>
-        <td style="padding:16px 4px;border-bottom:1px solid #e4ddd2;">
-          <div style="font-family:${F_LABEL};font-weight:600;font-size:13px;letter-spacing:0.12em;text-transform:uppercase;color:#0e0c0a;">New episodes, first</div>
-          <div style="font-family:${F_BODY};font-size:14px;color:${SLATE};line-height:1.55;margin-top:2px;">Every episode in your inbox the day it goes live.</div>
-        </td>
-        </tr>
-        <tr>
-        <td style="padding:16px 4px;">
-          <div style="font-family:${F_LABEL};font-weight:600;font-size:13px;letter-spacing:0.12em;text-transform:uppercase;color:#0e0c0a;">The story, not just the loaf</div>
-          <div style="font-family:${F_BODY};font-size:14px;color:${SLATE};line-height:1.55;margin-top:2px;">Who the baker is, and why the bread tastes like that.</div>
-        </td>
-        </tr>
-      </table>
-    </td>
-    </tr>
-
-    <tr>
-    <td class="px" align="center" style="padding:26px 40px 38px;">
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
-      <tr>
-      <td align="center" bgcolor="#c8833a" style="background:#c8833a;border-radius:6px;">
-        <a href="${PRIMARY_CTA_URL}" style="display:inline-block;font-family:${F_LABEL};font-weight:600;font-size:13px;letter-spacing:0.18em;text-transform:uppercase;color:#0e0c0a;text-decoration:none;padding:15px 34px;border-radius:6px;">
-          ${PRIMARY_CTA_LABEL}
-        </a>
-      </td>
-      </tr>
-      </table>
-      <div style="margin-top:20px;">
-        <a href="${SECONDARY_CTA_URL}" style="font-family:${F_LABEL};font-weight:500;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;color:${EYEBROW};text-decoration:none;">${SECONDARY_CTA_LABEL} &rarr;</a>
-      </div>
-    </td>
-    </tr>`;
-}
-
 export function renderWelcomeEmail(unsubscribeUrl: string): string {
   const pre = GATE_ENABLED;
-  const preheader = pre ? PRELAUNCH_PREHEADER : PREHEADER;
-  const title     = pre ? 'Welcome to (K)NEED' : '(K)NEED — Welcome';
-  const footLine  = pre ? PRELAUNCH_FOOTER : "You're receiving this because you signed up at kneed.tv";
+  const preheader = pre ? PRELAUNCH_PREHEADER : LIVE_PREHEADER;
+  const title     = 'Welcome to (K)NEED';
+  const footLine  = PRELAUNCH_FOOTER;
 
   return `<!DOCTYPE html>
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
@@ -215,7 +170,7 @@ export function renderWelcomeEmail(unsubscribeUrl: string): string {
       </a>
     </td>
     </tr>
-${pre ? prelaunchContent() : fullContent()}
+${storyContent(!pre)}
 
     <tr>
     <td class="px" align="center" bgcolor="#f2ede6" style="background:#f2ede6;padding:30px 40px;">
@@ -246,39 +201,27 @@ ${pre ? prelaunchContent() : fullContent()}
 
 // Plain-text part, sent alongside the HTML. Mirrors the copy above.
 export function renderWelcomeText(unsubscribeUrl: string): string {
-  if (GATE_ENABLED) {
-    return [
-      'Welcome to (K)NEED',
-      '',
-      'Bread, and the people who get up for it',
-      '',
-      'While most of us are still asleep, the lights are already on in the bakery. The oven’s hot, today’s bake is in, and tomorrow’s dough is already on the go.',
-      '',
-      'Most of us only ever see the counter: the loaves on the shelf, the paper bag, the queue out the door. Step past it with us and into the kitchen.',
-      '',
-      '(K)NEED.',
-      '',
-      POSITIONING_LINE,
-      '',
-      PRELAUNCH_CAPTION.replace('&middot;', '\u00b7'),
-      `Watch the teaser (1:45): ${PRELAUNCH_CTA_URL}`,
-      '',
-      PRELAUNCH_SIGNOFF,
-      '',
-      'You’re getting this because you signed up at kneed.tv.',
-      `Unsubscribe: ${unsubscribeUrl}`,
-      SENDER_ADDRESS,
-    ].join('\n');
-  }
+  const live = !GATE_ENABLED;
   return [
-    "You're in",
+    'Welcome to (K)NEED',
     '',
-    INTRO,
+    'Bread, and the people who get up for it',
     '',
-    `${PRIMARY_CTA_LABEL}: ${PRIMARY_CTA_URL}`,
-    `${SECONDARY_CTA_LABEL}: ${SECONDARY_CTA_URL}`,
+    'While most of us are still asleep, the lights are already on in the bakery. The oven’s hot, today’s bake is in, and tomorrow’s dough is already on the go.',
     '',
-    "You're receiving this because you signed up at kneed.tv",
+    'Most of us only ever see the counter: the loaves on the shelf, the paper bag, the queue out the door. Step past it with us and into the kitchen.',
+    '',
+    '(K)NEED.',
+    '',
+    POSITIONING_LINE,
+    '',
+    ...(live
+      ? [`${LIVE_CTA_LABEL}: ${LIVE_CTA_URL}`]
+      : [PRELAUNCH_CAPTION.replace('&middot;', '\u00b7'), `Watch the teaser (1:45): ${PRELAUNCH_CTA_URL}`]),
+    '',
+    PRELAUNCH_SIGNOFF,
+    '',
+    'You’re getting this because you signed up at kneed.tv.',
     `Unsubscribe: ${unsubscribeUrl}`,
     SENDER_ADDRESS,
   ].join('\n');
