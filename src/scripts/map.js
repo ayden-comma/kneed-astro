@@ -50,10 +50,18 @@ function _escHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+// Link for "Open in map". Uses Google's documented Maps URLs format.
+// Name plus street address lands on that branch's own listing (hours, reviews,
+// directions). Name plus coordinates, the old form, returned a list of every
+// branch of a multi-location bakery. Coordinates alone are the last resort: they
+// drop a bare pin with no business attached.
 function googleMapsUrl(name, addr, lat, lng) {
+  var base = 'https://www.google.com/maps/search/?api=1&query=';
+  if (name && addr) return base + encodeURIComponent(name + ', ' + addr);
+  if (addr) return base + encodeURIComponent(addr);
   if (name && lat && lng) return 'https://www.google.com/maps/search/' + encodeURIComponent(name) + '/@' + lat + ',' + lng + ',17z';
-  if (lat && lng) return 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng;
-  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addr || '');
+  if (lat && lng) return base + lat + ',' + lng;
+  return base + encodeURIComponent(name || '');
 }
 
 // Shared map options. Rotation and tilt are off: a street map of bakeries has no
