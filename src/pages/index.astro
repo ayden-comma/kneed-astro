@@ -138,8 +138,13 @@ if (heroSlides.length === 0) {
             <span class="eyebrow-rule"></span>
             <span class="eyebrow-meta" id="hero-eyebrow-meta">{heroSlides[0]?.ep ? `Ep. ${String(heroSlides[0].ep).padStart(2, '0')} · Now Playing` : 'Now Playing'}</span>
           </div>
-          <h1 class="hero-title" id="hero-title"></h1>
-          <span class="hero-bakery-line" id="hero-bakery-line"></span>
+          {/* SEO: the home page's h1 says what the site is (the approved positioning
+              line), read by search engines and screen readers. The big rotating slide
+              title is decoration for that purpose, so it is a paragraph, and it is
+              filled in on the server so the page is not blank before scripts run. */}
+          <h1 class="sr-only">(K)NEED. A cultural and culinary exploration of bread and pastry, told through the bakers who live it.</h1>
+          <p class="hero-title" id="hero-title">{heroSlides[0]?.title ?? ''}</p>
+          <span class="hero-bakery-line" id="hero-bakery-line">{heroSlides[0]?.bakery ?? ''}</span>
           <p class="hero-subtitle" id="hero-subtitle"></p>
           <div class="hero-cta-row">
 <a href="/bakeries" class="wf-pill pill-dark" id="hero-cta-btn">

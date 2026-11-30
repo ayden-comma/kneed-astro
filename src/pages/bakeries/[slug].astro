@@ -256,9 +256,13 @@ const jsonLd: unknown[] = [
           {locationLabel && <><span class="v2-eyebrow-dash">·</span><span class="v2-eyebrow-meta">{locationLabel}</span></>}
         </div>
 
-        <h1 class="v2-hero-title">{data.hero_title || data.name}</h1>
-
-        {data.name && data.hero_title && <div class="v2-hero-bakery">{data.name}</div>}
+        {/* SEO: the page's h1 is the bakery's NAME, because the name is what people
+            search for. When there is a separate hero line ("A Baker's Life") it keeps
+            the big type but is a paragraph; the amber name line under it is the h1.
+            Looks identical: both are styled by class, not by tag. */}
+        {data.hero_title && data.name
+          ? <><p class="v2-hero-title">{data.hero_title}</p><h1 class="v2-hero-bakery">{data.name}</h1></>
+          : <h1 class="v2-hero-title">{data.hero_title || data.name}</h1>}
 
         {data.description && (
           <p class="v2-hero-desc">{data.description}</p>

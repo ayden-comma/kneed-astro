@@ -25,9 +25,14 @@ const bakeryList = (bakeryRows ?? []).map((b: any) => ({
 const comingSoon = comingSoonFor(bakeryList.map(b => b.slug));
 // A search box over a handful of cards is noise; it appears once the list is worth searching.
 const showSearch = bakeryList.length >= 6;
+
+// Where the series is set. It is Melbourne for now and will widen (the plan is to go
+// national), so the place lives in this one line: change it here and the heading and
+// the page title follow. For a national series use e.g. 'Australia'.
+const SERIES_PLACE = 'Melbourne';
 ---
 
-<BaseLayout title="Bakeries" description="Every bakery in the (K)NEED series. Watch the episode, read the story and find where to buy the bread.">
+<BaseLayout title={`${SERIES_PLACE} bakery documentaries`} description="Every bakery in the (K)NEED series. Watch the episode, read the story and find where to buy the bread.">
 
   <main class="wf-container py-page">
 
@@ -38,8 +43,8 @@ const showSearch = bakeryList.length >= 6;
 
     <div class="wf-page-head" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:1rem; margin-bottom:1.5rem;">
       <div>
-        <div class="wf-eyebrow">Explore</div>
-        <h1 class="wf-page-h1" style="margin-top:0.35rem;">Bakeries</h1>
+        <div class="wf-eyebrow">Bakeries</div>
+        <h1 class="wf-page-h1" style="margin-top:0.35rem;">A documentary series on {SERIES_PLACE}'s bakers</h1>
         <p class="wf-page-intro" style="margin-top:0.5rem;">Neighbourhood rooms, old ovens and places worth travelling for.</p>
       </div>
     </div>
