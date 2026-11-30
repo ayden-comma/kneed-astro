@@ -186,7 +186,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 
   function renderAvail() {
     if (_avail.length === 0) {
-      availList.innerHTML = '<div class="admin-empty" style="padding:1rem;">No hero-ready bakeries available. Add hero content to bakeries in the Bakeries section.</div>';
+      availList.innerHTML = '<div class="admin-empty" style="padding:1rem;">Nothing more to add. Every published bakery with hero content is already in the carousel. To add another, publish it and fill in its Hero Carousel tab in Bakeries.</div>';
       return;
     }
     const atLimit = _active.length >= 5;
@@ -210,7 +210,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 
   function renderAvailArticles() {
     if (_availArticles.length === 0) {
-      availArticlesList.innerHTML = '<div class="admin-empty" style="padding:1rem;">No hero-ready articles available. Add hero content to articles in the Articles section.</div>';
+      availArticlesList.innerHTML = '<div class="admin-empty" style="padding:1rem;">Nothing to add. Articles are hidden on the site for now, or none has hero content yet.</div>';
       return;
     }
     const atLimit = _active.length >= 5;

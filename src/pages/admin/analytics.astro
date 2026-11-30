@@ -160,8 +160,10 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     if (tpRows.length === 0) {
       topPagesEl.innerHTML = '<div class="admin-empty">No page data.</div>';
     } else {
-      const totalDur = tpRows.reduce((sum, r) => sum + Number(r.metricValues[1].value), 0);
-      avgEl.textContent = fmtDuration(totalDur / tpRows.length);
+      // Weighted by views: a page with 2 views must not count as much as the home page.
+      const totalViews = tpRows.reduce((sum, r) => sum + Number(r.metricValues[0].value), 0);
+      const weighted   = tpRows.reduce((sum, r) => sum + Number(r.metricValues[1].value) * Number(r.metricValues[0].value), 0);
+      avgEl.textContent = fmtDuration(totalViews > 0 ? weighted / totalViews : 0);
 
       topPagesEl.innerHTML = `
         <table class="admin-table">
@@ -255,7 +257,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     const caret = open ? '▾' : '▸';
     const main = `<tr class="email-row" data-id="${esc(b.id)}" style="cursor:pointer;">
       <td>${esc(ep)}</td>
-      <td style="color:var(--p-70);">${esc(b.name ?? '—')}</td>
+      <td style="color:var(--p-70);">${esc(b.name ?? (b.kind === 'campaign' ? 'Deleted campaign' : 'Deleted episode'))}</td>
       <td style="text-align:right;">${b.sent}</td>
       <td style="text-align:right;">${b.delivered}</td>
       <td style="text-align:right;color:var(--amber);font-family:var(--font-display);font-weight:200;font-size:1rem;">${b.clicked_unique}</td>

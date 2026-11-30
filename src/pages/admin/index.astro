@@ -13,7 +13,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     <a class="admin-stat-link" href="/admin/bakeries">
       <div class="admin-stat-card">
         <div class="admin-stat-num" id="stat-bakeries">—</div>
-        <div class="admin-stat-label">Bakeries</div>
+        <div class="admin-stat-label">Bakeries <span id="stat-bakeries-label" style="opacity:0.7;"></span></div>
       </div>
     </a>
     <a class="admin-stat-link" href="/admin/members">
@@ -79,10 +79,12 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     // ── Anon-readable: bakeries count, comments count, recent comments ──
     const [
       { count: bakeryCount },
+      { count: publishedCount },
       { count: commentCount },
       { data: recentComments },
     ] = await Promise.all([
       supabase.from('bakeries_cms').select('*', { count: 'exact', head: true }),
+      supabase.from('bakeries_cms').select('*', { count: 'exact', head: true }).eq('published', true),
       supabase.from('comments').select('*', { count: 'exact', head: true }),
       // Over-fetch so we can drop orphans (comments on since-deleted bakeries) and still show 5.
       supabase.from('comments').select('id, content, bakery_slug, created_at').order('created_at', { ascending: false }).limit(10),
@@ -92,7 +94,12 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       const el = document.getElementById(id);
       if (el) el.textContent = String(val ?? 0);
     };
-    s('stat-bakeries', bakeryCount);
+    // The big number is what the public can see; drafts are counted underneath, so the
+    // card never suggests more episodes are live than really are.
+    s('stat-bakeries', publishedCount);
+    const draftCount = Math.max(0, (bakeryCount ?? 0) - (publishedCount ?? 0));
+    const bakeryLabel = document.getElementById('stat-bakeries-label');
+    if (bakeryLabel) bakeryLabel.textContent = 'Published' + (draftCount > 0 ? ` · ${draftCount} ${draftCount === 1 ? 'draft' : 'drafts'}` : '');
     s('stat-comments', commentCount);
 
     const commentsEl = document.getElementById('recent-comments')!;
