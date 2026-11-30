@@ -1,8 +1,8 @@
-<!-- (K)Need auth email — paste into Supabase Dashboard > Authentication > Emails.
+<!-- (K)NEED auth email — paste into Supabase Dashboard > Authentication > Emails.
      Uses Go template var {{ .ConfirmationURL }}. Conforms to claude/email-styling.md:
      one rounded card, footer same cream as body, no divider lines, no unsubscribe
      (transactional). -->
-<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">Confirm your email address to finish creating your account on (K)Need.</div>
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">Confirm your email address to finish creating your account on (K)NEED.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#e4ddd2" style="background:#e4ddd2;">
 <tr><td align="center" style="padding:32px 16px;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;border-radius:10px;overflow:hidden;">
@@ -12,9 +12,9 @@
     </td></tr>
 
     <tr><td align="center" bgcolor="#f2ede6" style="background:#f2ede6;padding:42px 28px 38px;">
-      <div style="font-family:'Archivo Narrow','Arial Narrow',Arial,sans-serif;font-size:12px;letter-spacing:0.3em;text-transform:uppercase;color:#8f5a1f;margin-bottom:18px;">Pull up a chair</div>
+      <div style="font-family:'Archivo Narrow','Arial Narrow',Arial,sans-serif;font-size:12px;letter-spacing:0.3em;text-transform:uppercase;color:#8f5a1f;margin-bottom:18px;">One step left</div>
       <div style="font-family:'Josefin Sans','Century Gothic',Futura,'Trebuchet MS',Arial,sans-serif;font-weight:300;font-size:26px;letter-spacing:0.06em;text-transform:uppercase;color:#0e0c0a;margin-bottom:18px;">Confirm your email</div>
-      <div style="font-family:'Barlow',Helvetica,Arial,sans-serif;font-size:15.5px;line-height:1.65;color:#2b2724;margin-bottom:28px;">Confirm your email address to finish creating your account on (K)Need.</div>
+      <div style="font-family:'Barlow',Helvetica,Arial,sans-serif;font-size:15.5px;line-height:1.65;color:#2b2724;margin-bottom:28px;">Confirm your email address to finish creating your account on (K)NEED.</div>
       <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>
         <td bgcolor="#c8833a" style="background:#c8833a;border-radius:6px;">
           <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:13px 34px;font-family:'Archivo Narrow','Arial Narrow',Arial,sans-serif;font-size:13px;font-weight:600;letter-spacing:0.22em;text-transform:uppercase;color:#0e0c0a;text-decoration:none;">Confirm email</a>
