@@ -58,6 +58,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     recipientCount?: number;
     failedChunks?: number;
     alreadyAnnounced?: boolean;
+    since?: string;
     announcedAt?: string;
     html?: string;
   };
@@ -100,9 +101,14 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     // Once an episode has gone out, demote the live-send button to a quiet ghost so the
     // page isn't a wall of identical orange "send to everyone" buttons. The double-send
     // guard in the API still applies either way.
+    // After that first send, the useful action is the catch-up: people who joined since.
+    // "Mark as sent" is for an episode that went out another way (a campaign), so the
+    // catch-up has a date to work from without emailing everyone again.
     const liveBtn = announced
-      ? `<button class="admin-btn admin-btn-ghost btn-live" data-id="${esc(r.id)}">Send again…</button>`
-      : `<button class="admin-btn admin-btn-primary btn-live" data-id="${esc(r.id)}">Send to all subscribers</button>`;
+      ? `<button class="admin-btn admin-btn-primary btn-new" data-id="${esc(r.id)}">Send to new subscribers</button>
+         <button class="admin-btn admin-btn-ghost btn-live" data-id="${esc(r.id)}">Send again…</button>`
+      : `<button class="admin-btn admin-btn-primary btn-live" data-id="${esc(r.id)}">Send to all subscribers</button>
+         <button class="admin-btn admin-btn-ghost btn-mark" data-id="${esc(r.id)}">Mark as sent</button>`;
     return `<tr>
       <td>${esc(ep)}</td>
       <td>${esc(r.name)}</td>
@@ -179,6 +185,12 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     tbody.querySelectorAll<HTMLButtonElement>('.btn-test').forEach(btn => {
       btn.addEventListener('click', () => sendTest(btn));
     });
+    tbody.querySelectorAll<HTMLButtonElement>('.btn-new').forEach(btn => {
+      btn.addEventListener('click', () => startNew(btn));
+    });
+    tbody.querySelectorAll<HTMLButtonElement>('.btn-mark').forEach(btn => {
+      btn.addEventListener('click', () => startMark(btn));
+    });
     tbody.querySelectorAll<HTMLButtonElement>('.btn-live').forEach(btn => {
       btn.addEventListener('click', () => startLive(btn, false));
     });
@@ -226,6 +238,73 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     cancelBtn.addEventListener('click', () => { inline.innerHTML = ''; });
     inline.appendChild(confirmBtn);
     inline.appendChild(cancelBtn);
+  }
+
+  // In-page confirm line with Confirm / Cancel (no native confirm()).
+  function confirmLine(inline: HTMLElement, text: string, confirmLabel: string, onConfirm: () => void) {
+    inline.style.color = '';
+    inline.innerHTML = `<span>${esc(text)}</span>`;
+    const confirmBtn = document.createElement('button');
+    confirmBtn.className = 'admin-btn admin-btn-primary';
+    confirmBtn.textContent = confirmLabel;
+    confirmBtn.style.margin = '0 0 0 0.5rem';
+    confirmBtn.addEventListener('click', onConfirm, { once: true });
+    const cancelBtn = document.createElement('button');
+    cancelBtn.className = 'admin-btn admin-btn-ghost';
+    cancelBtn.textContent = 'Cancel';
+    cancelBtn.style.margin = '0 0 0 0.3rem';
+    cancelBtn.addEventListener('click', () => { inline.innerHTML = ''; });
+    inline.appendChild(confirmBtn);
+    inline.appendChild(cancelBtn);
+  }
+
+  // Catch-up: email this episode to people who joined since it last went out.
+  async function startNew(btn: HTMLElement) {
+    const id = btn.dataset.id!;
+    const inline = inlineOf(btn);
+    inline.style.color = '';
+    inline.textContent = 'Checking for new subscribers…';
+    let count = 0; let since = '';
+    try {
+      const data = await postAnnounce({ bakeryId: id, mode: 'count', audience: 'new' });
+      if (!data.ok) { inline.style.color = ERR_COLOR; inline.textContent = data.error ?? 'Could not check subscribers'; return; }
+      count = data.subscriberCount ?? 0; since = fmtDate(data.since);
+    } catch {
+      inline.style.color = ERR_COLOR; inline.textContent = 'Network error'; return;
+    }
+    if (count === 0) { inline.style.color = ''; inline.textContent = `Nobody new has joined since ${since}.`; return; }
+    confirmLine(inline, `This will email ${count} ${count === 1 ? 'person' : 'people'} who joined since ${since}. This cannot be undone.`, 'Confirm send', async () => {
+      inline.style.color = '';
+      inline.textContent = 'Sending…';
+      try {
+        const data = await postAnnounce({ bakeryId: id, mode: 'live', audience: 'new' });
+        if (data.ok) {
+          let txt = 'Sent to ' + (data.recipientCount ?? 0) + ' new ' + ((data.recipientCount ?? 0) === 1 ? 'subscriber' : 'subscribers');
+          if (data.failedChunks && data.failedChunks > 0) txt += ' (' + data.failedChunks + ' batch(es) failed, check logs)';
+          inline.style.color = OK_COLOR;
+          inline.textContent = txt;
+          setTimeout(loadList, 1400);
+        } else { inline.style.color = ERR_COLOR; inline.textContent = data.error ?? 'Send failed'; }
+      } catch {
+        inline.style.color = ERR_COLOR; inline.textContent = 'Network error';
+      }
+    });
+  }
+
+  // Record an episode as sent without emailing anyone.
+  function startMark(btn: HTMLElement) {
+    const id = btn.dataset.id!;
+    const inline = inlineOf(btn);
+    confirmLine(inline, 'Use this if the episode already went out another way, such as a campaign. No email is sent. Afterwards, "Send to new subscribers" reaches only people who join from now on.', 'Mark as sent', async () => {
+      inline.textContent = 'Saving…';
+      try {
+        const data = await postAnnounce({ bakeryId: id, mode: 'mark' });
+        if (data.ok) { inline.style.color = OK_COLOR; inline.textContent = 'Marked as sent. No email went out.'; setTimeout(loadList, 1400); }
+        else { inline.style.color = ERR_COLOR; inline.textContent = data.error ?? 'Could not mark as sent'; }
+      } catch {
+        inline.style.color = ERR_COLOR; inline.textContent = 'Network error';
+      }
+    });
   }
 
   async function doLive(btn: HTMLElement, force: boolean) {

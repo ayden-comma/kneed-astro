@@ -14,7 +14,10 @@ import {
 
 export const prerender = false;
 
-type Body = { bakeryId?: string; mode?: 'test' | 'live' | 'count' | 'preview'; force?: boolean };
+// audience 'new' = the catch-up send: only people who joined after this episode last
+// went out. mode 'mark' records an episode as sent without emailing anyone (for when
+// it went out another way, such as the launch-day campaign).
+type Body = { bakeryId?: string; mode?: 'test' | 'live' | 'count' | 'preview' | 'mark'; force?: boolean; audience?: 'all' | 'new' };
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 const RESEND_BATCH_ENDPOINT = 'https://api.resend.com/emails/batch';
@@ -70,10 +73,12 @@ export const POST: APIRoute = async ({ request }) => {
     const bakeryId = typeof body.bakeryId === 'string' ? body.bakeryId.trim() : '';
     const mode = body.mode;
     const force = body.force === true;
-    if (mode !== 'test' && mode !== 'live' && mode !== 'count' && mode !== 'preview') {
-      return json(400, { error: "mode must be 'test', 'live', 'count', or 'preview'" });
+    const audience: 'all' | 'new' = body.audience === 'new' ? 'new' : 'all';
+    if (mode !== 'test' && mode !== 'live' && mode !== 'count' && mode !== 'preview' && mode !== 'mark') {
+      return json(400, { error: "mode must be 'test', 'live', 'count', 'preview' or 'mark'" });
     }
-    if ((mode === 'test' || mode === 'live' || mode === 'preview') && !bakeryId) return json(400, { error: 'Missing bakeryId' });
+    if ((mode === 'test' || mode === 'live' || mode === 'preview' || mode === 'mark') && !bakeryId) return json(400, { error: 'Missing bakeryId' });
+    if (mode === 'count' && audience === 'new' && !bakeryId) return json(400, { error: 'Missing bakeryId' });
 
     // ── Config ─────────────────────────────────────────────────────
     const serviceKey  = env.SUPABASE_SERVICE_ROLE_KEY;
@@ -106,7 +111,53 @@ export const POST: APIRoute = async ({ request }) => {
       }
     }
 
-    // ── COUNT: subscriber count only (no bakery, no send) ──────────
+    // ── Catch-up audience ──────────────────────────────────────────
+    // Subscribed people who joined AFTER this episode last went out, minus anyone
+    // Resend has already recorded a send to for this episode. The date rule does the
+    // work; the send-record rule is a second guard against emailing someone twice.
+    // Fails closed: any lookup error returns an error, never a wider list.
+    type NewRecipient = { email: string; unsubscribe_token: string };
+    async function loadNewRecipients(since: string): Promise<{ recipients: NewRecipient[]; error: string | null }> {
+      const PAGE = 1000;
+      const subs: NewRecipient[] = [];
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await svc
+          .from('email_subscribers')
+          .select('email, unsubscribe_token')
+          .eq('status', 'subscribed')
+          .gt('created_at', since)
+          .order('email', { ascending: true })
+          .range(from, from + PAGE - 1);
+        if (error) return { recipients: [], error: error.message };
+        subs.push(...((data ?? []) as NewRecipient[]));
+        if (!data || data.length < PAGE) break;
+      }
+      if (subs.length === 0) return { recipients: [], error: null };
+      const already = new Set<string>();
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await svc
+          .from('email_events')
+          .select('recipient')
+          .eq('bakery_id', bakeryId)
+          .in('event_type', ['sent', 'delivered'])
+          .order('recipient', { ascending: true })
+          .range(from, from + PAGE - 1);
+        if (error) return { recipients: [], error: 'send record lookup failed: ' + error.message };
+        for (const r of data ?? []) already.add(String((r as { recipient: string | null }).recipient ?? '').toLowerCase());
+        if (!data || data.length < PAGE) break;
+      }
+      return { recipients: subs.filter(s => !already.has(s.email.toLowerCase())), error: null };
+    }
+
+    // ── COUNT: subscriber count only (no send) ─────────────────────
+    if (mode === 'count' && audience === 'new') {
+      const { data: b, error: bErr } = await svc.from('bakeries_cms').select('announced_at').eq('id', bakeryId).single();
+      if (bErr || !b) return json(404, { error: 'Episode not found' });
+      if (!b.announced_at) return json(200, { ok: false, error: 'This episode has not been sent yet' });
+      const { recipients: fresh, error: freshErr } = await loadNewRecipients(b.announced_at);
+      if (freshErr) { console.error('[admin-send-announcement] catch-up count failed:', freshErr); return json(500, { ok: false, error: 'Failed to load subscribers' }); }
+      return json(200, { ok: true, mode: 'count', subscriberCount: fresh.length, since: b.announced_at });
+    }
     if (mode === 'count') {
       const { count } = await svc
         .from('email_subscribers')
@@ -141,6 +192,14 @@ export const POST: APIRoute = async ({ request }) => {
       watchUrl,
     };
 
+    // ── MARK: record the episode as sent without emailing anyone ───
+    if (mode === 'mark') {
+      if (bakery.announced_at) return json(200, { ok: false, alreadyAnnounced: true, announcedAt: bakery.announced_at });
+      const { error: markErr } = await svc.from('bakeries_cms').update({ announced_at: new Date().toISOString() }).eq('id', bakeryId);
+      if (markErr) { console.error('[admin-send-announcement] mark failed:', markErr.message); return json(500, { ok: false, error: 'Could not mark as sent' }); }
+      return json(200, { ok: true, mode: 'mark' });
+    }
+
     // ── PREVIEW: return rendered HTML only; sends nothing, touches nothing ──
     if (mode === 'preview') {
       return json(200, {
@@ -169,14 +228,21 @@ export const POST: APIRoute = async ({ request }) => {
       return json(200, { ok: true, mode: 'test', sentTo: to });
     }
 
-    // ── LIVE: broadcast to all subscribed subscribers ──────────────
-    if (bakery.announced_at && !force) {
+    // ── LIVE: broadcast ────────────────────────────────────────────
+    // audience 'new' is the catch-up send and is only valid once the episode has gone
+    // out; audience 'all' keeps the double-send guard.
+    if (audience === 'new' && !bakery.announced_at) {
+      return json(200, { ok: false, error: 'This episode has not been sent yet' });
+    }
+    if (audience === 'all' && bakery.announced_at && !force) {
       return json(200, { ok: false, alreadyAnnounced: true, announcedAt: bakery.announced_at });
     }
 
-    // Paged loader: a single request stops at 1,000 rows, which would have silently
+    // Paged loaders: a single request stops at 1,000 rows, which would have silently
     // skipped everyone past the first thousand subscribers.
-    const { recipients, error: subsErr } = await loadRecipients(svc, 'all');
+    const { recipients, error: subsErr } = audience === 'new'
+      ? await loadNewRecipients(bakery.announced_at as string)
+      : await loadRecipients(svc, 'all');
     if (subsErr) {
       console.error('[admin-send-announcement] subscriber load failed:', subsErr);
       return json(500, { ok: false, error: 'Failed to load subscribers' });
@@ -200,6 +266,10 @@ export const POST: APIRoute = async ({ request }) => {
         tags: [{ name: 'type', value: 'episode' }, { name: 'bakery_id', value: bakeryId }],
       };
     });
+
+    if (emailObjects.length === 0) {
+      return json(200, { ok: true, mode: 'live', recipientCount: 0, chunks: 0, failedChunks: 0 });
+    }
 
     let chunks = 0;
     let failedChunks = 0;

@@ -396,6 +396,25 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
   const TEMPLATES: Template[] = [
     { key: 'blank', label: 'Blank', subject: '', preheader: '', body: '' },
     {
+      // Launch day, 1 December 2026: the site is live and episode 01 is showing.
+      // DRAFT wording, Ayden to approve. The [bracket] line blocks sending until
+      // a picture has replaced it.
+      key: 'launch',
+      label: 'Launch day',
+      subject: 'Episode 01 is live',
+      preheader: 'The Flour House, Highett. 700 loaves before most of us are awake.',
+      body: `<p>Episode 01 is live.</p>
+<p>You signed up before there was anything to watch. Today there is: (K)NEED is open, and it starts at The Flour House.</p>
+<p>[Delete this line and add the Flour House picture here with the image button]</p>
+<h2>Episode 01: The Flour House</h2>
+<p>Process is everything when the day's bake runs to 700 loaves. Damian mills his own grain and takes us through the whole of it.</p>
+<p><a href="https://kneed.tv/bakeries/the-flour-house?utm_source=newsletter&utm_medium=email&utm_campaign=launch">Watch episode 01</a></p>
+<h2>Pass it on</h2>
+<p>Know someone who'd queue for good bread? Forward them this email, or send them to kneed.tv.</p>
+<p>And follow along on <a href="https://www.instagram.com/kneedtv">Instagram</a>, <a href="https://www.tiktok.com/@kneedtv">TikTok</a>, <a href="https://www.youtube.com/@kneedtv">YouTube</a> and <a href="https://www.facebook.com/kneedtv">Facebook</a>.</p>
+<p>See you in the kitchen.</p>`,
+    },
+    {
       key: 'production',
       label: 'Production update',
       subject: "From the cutting room: [what's happening]",
