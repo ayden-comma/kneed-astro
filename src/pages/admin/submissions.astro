@@ -93,9 +93,12 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     ].filter(Boolean).join('');
     const contactBtn = s.email
       ? (() => {
-          const subject = encodeURIComponent('(K)NEED — ' + s.bakery_name);
+          // One form now takes suggestions from owners and from the public, so this
+          // draft cannot assume the person runs the bakery. It is only a starting
+          // point: it opens in the mail app to be edited before sending.
+          const subject = encodeURIComponent('(K)NEED: ' + s.bakery_name);
           const body    = encodeURIComponent(
-            'Hi,\n\nThank you for submitting ' + s.bakery_name + ' to (K)NEED.\n\nWe\'d love to learn more about your bakery and discuss filming a story with you.\n\nCould we arrange a time to chat?\n\nBest,\nThe (K)NEED Team'
+            'Hi,\n\nThanks for telling us about ' + s.bakery_name + '.\n\nWe\'d like to hear more. Could we find a time for a quick chat?\n\n(K)NEED'
           );
           return `<a class="sub-btn sub-btn-contact" data-contact="${s.id}" href="mailto:${esc(s.email)}?subject=${subject}&body=${body}">Contact →</a>`;
         })()
