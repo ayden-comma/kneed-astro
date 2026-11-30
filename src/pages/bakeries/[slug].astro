@@ -294,7 +294,7 @@ const jsonLd: unknown[] = [
           <div>
             <span class="aside-label">Address</span>
             {locationRows.length > 1 ? (
-              <button class="aside-addr-scroll" onclick="document.getElementById('map-section').scrollIntoView({behavior:'smooth',block:'center'})">Various locations</button>
+              <button class="aside-addr-scroll" onclick="document.getElementById('map-section').scrollIntoView({behavior:'smooth',block:'center'})">Various locations (see below)</button>
             ) : locationRows.length === 1 ? (
               hasLat ? (
                 <button class="aside-addr-scroll aside-location-btn" data-index="0">{locationRows[0].address || data.address}</button>
