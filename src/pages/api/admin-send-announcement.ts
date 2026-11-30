@@ -17,7 +17,8 @@ export const prerender = false;
 // audience 'new' = the catch-up send: only people who joined after this episode last
 // went out. mode 'mark' records an episode as sent without emailing anyone (for when
 // it went out another way, such as the launch-day campaign).
-type Body = { bakeryId?: string; mode?: 'test' | 'live' | 'count' | 'preview' | 'mark'; force?: boolean; audience?: 'all' | 'new' };
+// mode 'history' returns the announce_log rows for one episode.
+type Body = { bakeryId?: string; mode?: 'test' | 'live' | 'count' | 'preview' | 'mark' | 'history'; force?: boolean; audience?: 'all' | 'new' };
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 const RESEND_BATCH_ENDPOINT = 'https://api.resend.com/emails/batch';
@@ -74,10 +75,10 @@ export const POST: APIRoute = async ({ request }) => {
     const mode = body.mode;
     const force = body.force === true;
     const audience: 'all' | 'new' = body.audience === 'new' ? 'new' : 'all';
-    if (mode !== 'test' && mode !== 'live' && mode !== 'count' && mode !== 'preview' && mode !== 'mark') {
-      return json(400, { error: "mode must be 'test', 'live', 'count', 'preview' or 'mark'" });
+    if (mode !== 'test' && mode !== 'live' && mode !== 'count' && mode !== 'preview' && mode !== 'mark' && mode !== 'history') {
+      return json(400, { error: "mode must be 'test', 'live', 'count', 'preview', 'mark' or 'history'" });
     }
-    if ((mode === 'test' || mode === 'live' || mode === 'preview' || mode === 'mark') && !bakeryId) return json(400, { error: 'Missing bakeryId' });
+    if ((mode === 'test' || mode === 'live' || mode === 'preview' || mode === 'mark' || mode === 'history') && !bakeryId) return json(400, { error: 'Missing bakeryId' });
     if (mode === 'count' && audience === 'new' && !bakeryId) return json(400, { error: 'Missing bakeryId' });
 
     // ── Config ─────────────────────────────────────────────────────
@@ -109,6 +110,36 @@ export const POST: APIRoute = async ({ request }) => {
         console.error('[admin-send-announcement] Resend threw:', e instanceof Error ? e.message : String(e));
         return false;
       }
+    }
+
+    // ── History log (docs/migrations/2026-11-30-announce-log.sql) ───
+    // Best-effort: a failed log write must never block or fail a send that has
+    // already gone out, so it is logged to the console and swallowed.
+    async function logSend(kind: 'all' | 'again' | 'new' | 'mark', recipientCount: number, failedBatches: number) {
+      try {
+        const { error } = await svc.from('announce_log').insert({
+          bakery_id: bakeryId, kind, recipient_count: recipientCount, failed_batches: failedBatches,
+          sent_by: auth.ok ? (auth.user.email ?? null) : null,
+        });
+        if (error) console.error('[admin-send-announcement] history log failed:', error.message);
+      } catch (e) {
+        console.error('[admin-send-announcement] history log threw:', e instanceof Error ? e.message : String(e));
+      }
+    }
+
+    // ── HISTORY: the log for one episode, newest first ─────────────
+    if (mode === 'history') {
+      const { data: rows, error: histErr } = await svc
+        .from('announce_log')
+        .select('kind, recipient_count, failed_batches, sent_by, created_at')
+        .eq('bakery_id', bakeryId)
+        .order('created_at', { ascending: false })
+        .limit(100);
+      if (histErr) {
+        console.error('[admin-send-announcement] history read failed:', histErr.message);
+        return json(200, { ok: false, error: 'History is not available yet' });
+      }
+      return json(200, { ok: true, mode: 'history', history: rows ?? [] });
     }
 
     // ── Catch-up audience ──────────────────────────────────────────
@@ -197,6 +228,7 @@ export const POST: APIRoute = async ({ request }) => {
       if (bakery.announced_at) return json(200, { ok: false, alreadyAnnounced: true, announcedAt: bakery.announced_at });
       const { error: markErr } = await svc.from('bakeries_cms').update({ announced_at: new Date().toISOString() }).eq('id', bakeryId);
       if (markErr) { console.error('[admin-send-announcement] mark failed:', markErr.message); return json(500, { ok: false, error: 'Could not mark as sent' }); }
+      await logSend('mark', 0, 0);
       return json(200, { ok: true, mode: 'mark' });
     }
 
@@ -286,6 +318,8 @@ export const POST: APIRoute = async ({ request }) => {
       .update({ announced_at: new Date().toISOString() })
       .eq('id', bakeryId);
     if (updErr) console.error('[admin-send-announcement] announced_at update failed:', updErr.message);
+
+    await logSend(audience === 'new' ? 'new' : (bakery.announced_at ? 'again' : 'all'), recipients.length, failedChunks);
 
     return json(200, {
       ok: true,

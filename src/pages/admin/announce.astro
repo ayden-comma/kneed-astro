@@ -59,6 +59,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     failedChunks?: number;
     alreadyAnnounced?: boolean;
     since?: string;
+    history?: { kind: string; recipient_count: number; failed_batches: number; sent_by: string | null; created_at: string }[];
     announcedAt?: string;
     html?: string;
   };
@@ -118,6 +119,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
           <button class="admin-btn admin-btn-ghost btn-preview" data-id="${esc(r.id)}">Preview</button>
           <button class="admin-btn admin-btn-ghost btn-test" data-id="${esc(r.id)}">Send test to me</button>
           ${liveBtn}
+          <button class="admin-btn admin-btn-ghost btn-history" data-id="${esc(r.id)}">History</button>
         </div>
         <div class="announce-inline" style="margin-top:0.5rem; font-size:0.85rem; line-height:1.5;"></div>
       </td>
@@ -184,6 +186,9 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     });
     tbody.querySelectorAll<HTMLButtonElement>('.btn-test').forEach(btn => {
       btn.addEventListener('click', () => sendTest(btn));
+    });
+    tbody.querySelectorAll<HTMLButtonElement>('.btn-history').forEach(btn => {
+      btn.addEventListener('click', () => showHistory(btn));
     });
     tbody.querySelectorAll<HTMLButtonElement>('.btn-new').forEach(btn => {
       btn.addEventListener('click', () => startNew(btn));
@@ -256,6 +261,39 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     cancelBtn.addEventListener('click', () => { inline.innerHTML = ''; });
     inline.appendChild(confirmBtn);
     inline.appendChild(cancelBtn);
+  }
+
+  // History: every send and "mark as sent" for this episode, newest first.
+  const KIND_LABEL: Record<string, string> = {
+    all: 'Sent to all subscribers', again: 'Sent again to all subscribers',
+    new: 'Sent to new subscribers', mark: 'Marked as sent, no email',
+  };
+  function fmtDateTime(s: string): string {
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? '' : d.toLocaleString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  }
+  async function showHistory(btn: HTMLElement) {
+    const id = btn.dataset.id!;
+    const inline = inlineOf(btn);
+    // Second click closes it. Keyed on a marker element, so anything else written to
+    // this line (a confirm, a result) never leaves it looking 'open'.
+    if (inline.querySelector('[data-history]')) { inline.innerHTML = ''; return; }
+    inline.style.color = '';
+    inline.textContent = 'Loading history…';
+    try {
+      const data = await postAnnounce({ bakeryId: id, mode: 'history' });
+      if (!data.ok) { inline.style.color = ERR_COLOR; inline.textContent = data.error ?? 'Could not load history'; return; }
+      const rows = data.history ?? [];
+      if (rows.length === 0) { inline.innerHTML = '<div data-history>Nothing recorded yet. Sends made before 30 Nov 2026 are not in the history.</div>'; return; }
+      inline.innerHTML = '<div data-history>' + rows.map(h => {
+        const people = h.kind === 'mark' ? '' : ` · ${h.recipient_count} ${h.recipient_count === 1 ? 'recipient' : 'recipients'}`;
+        const failed = h.failed_batches > 0 ? ` · ${h.failed_batches} batch(es) failed` : '';
+        const by = h.sent_by ? ` · ${esc(h.sent_by)}` : '';
+        return `<div style="padding:0.15rem 0;"><span style="color:var(--p-70);">${esc(fmtDateTime(h.created_at))}</span> · ${esc(KIND_LABEL[h.kind] ?? h.kind)}${people}${failed}${by}</div>`;
+      }).join('') + '</div>';
+    } catch {
+      inline.style.color = ERR_COLOR; inline.textContent = 'Network error';
+    }
   }
 
   // Catch-up: email this episode to people who joined since it last went out.
