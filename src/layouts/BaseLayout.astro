@@ -11,6 +11,8 @@ const {
   image,
   canonicalURL,
   hideSubmitBanner = false,
+  // Set on the home page only: use `title` as the whole <title>, with no " | (K)NEED" suffix.
+  fullTitle = false,
   // Per-page robots directive. Pages that should stay out of search
   // (auth, profile, unsubscribe, previews) pass 'noindex, follow'.
   robots = 'index, follow',
@@ -45,7 +47,7 @@ const ogImage = cld(image, W.OG) || new URL('/images/og-default.jpg', siteOrigin
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta http-equiv="Content-Security-Policy" content="img-src 'self' data: blob: https://lh3.googleusercontent.com https://images.unsplash.com https://images.pexels.com https://tiles.stadiamaps.com https://*.supabase.co https://maps.googleapis.com https://maps.gstatic.com https://res.cloudinary.com https://img.youtube.com https://www.facebook.com;" />
-    <title>{title} | (K)NEED</title>
+    <title>{fullTitle ? title : `${title} | (K)NEED`}</title>
 
     <!-- Primary SEO -->
     <meta name="description" content={description} />
@@ -60,7 +62,7 @@ const ogImage = cld(image, W.OG) || new URL('/images/og-default.jpg', siteOrigin
     <!-- Open Graph -->
     <meta property="og:type" content={ogType} />
     <meta property="og:url" content={pageURL} />
-    <meta property="og:title" content={title + ' | (K)Need'} />
+    <meta property="og:title" content={fullTitle ? title : title + ' | (K)Need'} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:site_name" content="(K)Need" />
@@ -68,7 +70,7 @@ const ogImage = cld(image, W.OG) || new URL('/images/og-default.jpg', siteOrigin
 
     <!-- Twitter/X Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title + ' | (K)Need'} />
+    <meta name="twitter:title" content={fullTitle ? title : title + ' | (K)Need'} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
 
@@ -264,9 +266,9 @@ const ogImage = cld(image, W.OG) || new URL('/images/og-default.jpg', siteOrigin
         <img src={cld('https://res.cloudinary.com/dwffvgcj1/image/upload/kneed-site-submit-card_vp4qcb', W.BODY)} alt="" aria-hidden="true" class="submit-banner-bg" loading="lazy" />
         <div class="submit-banner-overlay"></div>
         <div class="submit-banner-content">
-          <div class="submit-banner-eyebrow">Submit a Bakery</div>
+          <div class="submit-banner-eyebrow">Suggest a bakery</div>
           <div class="submit-banner-heading">Is there a bakery we're missing?</div>
-          <span class="wf-pill pill-amber" style="pointer-events:none;">Let us know →</span>
+          <span class="wf-pill pill-amber" style="pointer-events:none;">Suggest a bakery →</span>
         </div>
       </a>
     </section>

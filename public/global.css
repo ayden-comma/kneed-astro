@@ -1420,6 +1420,11 @@ a.story-map-detail:hover svg { color: var(--amber); }
 @media (max-width: 767px) {
   .nl-sub { margin-bottom: clamp(1rem, 3vw, 1.5rem); }
 }
+/* Side by side with the Suggest card the newsletter card has a fixed height, so a
+   one-line sub-heading leaves a hole above the form. Larger, brighter text fills it. */
+@media (min-width: 768px) {
+  .nl-sub { font-size: 1rem; color: var(--p-70); }
+}
 .nl-form { display: flex; flex-direction: column; gap: 0.75rem; }
 .nl-input {
   width: 100%;
