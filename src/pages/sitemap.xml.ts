@@ -21,7 +21,6 @@ const STATIC_ROUTES = [
   '/kneed-to-know',
   '/map',
   '/about',
-  '/submit',
   '/contact',
 ];
 

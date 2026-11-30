@@ -1,12 +1,14 @@
 ---
 export const prerender = false;
 import BaseLayout from '../layouts/BaseLayout.astro';
-// Layout and copy: claude/contact-page-brief.md (mock-up "Contact (K)Need",
-// 2026-09-21). Header plate, one paragraph with the address inline, one button.
-// The banner stays hidden: the button already points at /submit.
+// Contact and "suggest a bakery" are one page (Ayden, 2026-11-30). /submit
+// redirects here. Order: header plate, short intro, the suggestion form, then
+// the press block with the email address at the very bottom.
+// The form is the old "Submit your bakery" form: same field ids, same API call
+// (type: 'bakery'). The separate "Recommend a bakery" tab was removed.
 ---
 
-<BaseLayout title="Contact" description="Press, screenings, licensing. Get in touch with (K)NEED, a Comma Films production, at hello@kneed.tv." hideSubmitBanner={true}>
+<BaseLayout title="Contact" description="Suggest a bakery for (K)NEED, or get in touch about press, screenings and licensing at hello@kneed.tv." hideSubmitBanner={true}>
   <main>
 
     <figure class="pp-plate pp-plate--short">
@@ -17,18 +19,296 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         Back home
       </a>
         <div class="pp-rule"></div>
-        <h1 class="pp-head">Flour, water, salt.</h1>
+        <h1 class="pp-head">Let's talk bread.</h1>
       </div>
     </figure>
 
-    <section class="pp-shell pp-top">
-      <p class="wf-eyebrow">Contact</p>
-      <p class="pp-lead">Press, screenings, licensing.<br />Let's talk bread. <a href="mailto:hello@kneed.tv">hello@kneed.tv</a></p>
+    <section class="pp-shell pp-top" id="suggest">
+      <p class="wf-eyebrow">Suggest a bakery</p>
+      <!-- DRAFT wording (2026-11-30), Ayden to approve. -->
+      <p class="pp-lead">Know a bakery with a story? Let us know.</p>
     </section>
 
-    <section class="pp-shell pp-action">
-      <a class="wf-pill pill-dark" href="/submit">Suggest a bakery</a>
+    <section class="pp-shell ct-form-wrap">
+    <!-- SUGGEST A BAKERY FORM (the old "Submit your bakery" form; ids unchanged) -->
+    <div id="form-bakery" class="ct-form">
+      <div id="submit-form-wrap">
+        <div class="wf-eyebrow" style="margin-bottom: 1.5rem;">Your details</div>
+        <div class="submit-form">
+          <div class="form-row">
+            <div class="form-field">
+              <label class="form-label" for="f-name">Your Name</label>
+              <input class="form-input" type="text" id="f-name" placeholder="Your full name" />
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="f-email">Email</label>
+              <input class="form-input" type="email" id="f-email" placeholder="you@example.com" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <div style="display:flex; align-items:baseline; gap:0.5rem;">
+                <label class="form-label" for="f-phone">Phone</label>
+                <span style="font-size:0.65rem; color:var(--p-35); letter-spacing:0.1em;">Optional</span>
+              </div>
+              <input class="form-input" type="tel" id="f-phone" placeholder="+61 4XX XXX XXX" />
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="f-bakery">Bakery Name</label>
+              <input class="form-input" type="text" id="f-bakery" placeholder="The name of the bakery" />
+            </div>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="f-address">Bakery Address</label>
+            <div style="position:relative;">
+              <input class="form-input" type="text" id="f-address" placeholder="Street, suburb" autocomplete="off" />
+              <ul id="f-addr-suggestions" style="display:none; position:absolute; z-index:100; top:100%; margin-top:2px; background:var(--surface); border:1px solid var(--border); border-radius:0.5rem; list-style:none; padding:0.25rem 0; margin-top:2px; width:100%;"></ul>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label class="form-label" for="f-website">Website</label>
+              <input class="form-input" type="text" id="f-website" placeholder="https://thebakery.com" />
+            </div>
+            <div class="form-field">
+              <div style="display:flex; align-items:baseline; gap:0.5rem;">
+                <label class="form-label" for="f-instagram">Instagram</label>
+                <span style="font-size:0.65rem; color:var(--p-35); letter-spacing:0.1em;">Optional</span>
+              </div>
+              <input class="form-input" type="text" id="f-instagram" placeholder="@handle" />
+            </div>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="f-desc">
+              Short Description
+              <span class="form-label-note">What makes this bakery worth an episode? A few lines is plenty.</span>
+            </label>
+            <textarea class="form-input form-textarea" id="f-desc" placeholder="What's the story behind this bakery?"></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="wf-pill pill-dark" id="submit-bakery-btn">
+              Send
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 5 7 7-7 7"/></svg>
+            </button>
+            <p id="bakery-error" style="display:none;font-size:0.8rem;color:var(--amber);line-height:1.5;"></p>
+          </div>
+        </div>
+      </div>
+
+      <div id="submit-success" style="display:none;">
+        <div class="submit-success-block">
+          <div class="success-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          </div>
+          <h2 class="success-title">Thanks for the tip</h2>
+          <p class="success-body">We'll be in touch.</p>
+          <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:2rem;">
+            <button class="wf-pill pill-light" id="btn-submit-another">Suggest another</button>
+            <a class="wf-pill pill-light" href="/">Back to home</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    </section>
+
+    <section class="pp-shell ct-press">
+      <h2 class="pp-title">Press, screenings, licensing.</h2>
+      <p class="pp-lead">Let's talk bread. <a href="mailto:hello@kneed.tv">hello@kneed.tv</a></p>
     </section>
 
   </main>
 </BaseLayout>
+
+<style>
+/* Links to /contact#suggest land below the sticky site header, not under it. */
+#suggest { scroll-margin-top: 7rem; }
+.ct-form-wrap { padding-block: clamp(2.25rem, 4.5vw, 3.25rem) 0; }
+.ct-press {
+  margin-top: clamp(3rem, 6vw, 4.5rem);
+  padding-block: clamp(2.5rem, 5vw, 3.5rem) clamp(1.5rem, 4vw, 2.5rem);
+}
+/* The dividing line starts on the shared left edge, not in the side padding. */
+.ct-press::before { content: ""; display: block; height: 1px; background: var(--border); margin-bottom: clamp(2.5rem, 5vw, 3.5rem); }
+.ct-press .pp-lead { margin-top: 0.875rem; }
+
+.submit-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  margin-top: 1.25rem;
+  font-size: 0.9375rem;
+  line-height: 1.75;
+  font-weight: 300;
+  color: var(--p-50);
+}
+.submit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-top: 0.5rem;
+}
+.form-row {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 640px) {
+  .form-row { grid-template-columns: 1fr 1fr; }
+}
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.form-label-note {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 300;
+  color: var(--p-35);
+  margin-top: 0.2rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.form-required { color: var(--amber); }
+.form-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+.form-note {
+  font-size: 0.8rem;
+  font-weight: 300;
+  color: var(--p-35);
+  line-height: 1.6;
+}
+.submit-success-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  padding: 2.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.success-icon {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: rgba(200,131,58,0.1);
+  border: 1px solid rgba(200,131,58,0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--amber);
+  margin-bottom: 0.5rem;
+}
+.success-icon svg { width: 1.25rem; height: 1.25rem; }
+.success-title {
+  font-family: var(--font-display);
+  font-weight: 200;
+  font-size: 1.5rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--parchment);
+}
+.success-body {
+  font-size: 0.9375rem;
+  font-weight: 300;
+  line-height: 1.75;
+  color: var(--p-50);
+}
+</style>
+
+<script>
+  import { supabase } from '../lib/supabase';
+  import { bindPlacesAutocomplete } from '../lib/placesAutocomplete';
+
+  const bakeryBtn = document.getElementById('submit-bakery-btn')! as HTMLButtonElement;
+
+  // ── Helpers ───────────────────────────────────────────────────
+  function val(id: string) {
+    return (document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement).value.trim();
+  }
+  function clearFields(...ids: string[]) {
+    ids.forEach(id => {
+      (document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement).value = '';
+    });
+  }
+  function setLoading(btn: HTMLButtonElement, loading: boolean, savedHTML: string) {
+    btn.disabled = loading;
+    btn.innerHTML = loading ? 'Sending…' : savedHTML;
+  }
+  function showError(id: string, msg: string) {
+    const el = document.getElementById(id) as HTMLParagraphElement;
+    el.textContent = msg;
+    el.style.display = msg ? 'block' : 'none';
+  }
+  async function authHeaders(): Promise<Record<string, string>> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.access_token) headers['Authorization'] = `Bearer ${session.access_token}`;
+    return headers;
+  }
+
+  // ── Address autocomplete ──────────────────────────────────────
+  bindPlacesAutocomplete(
+    document.getElementById('f-address')! as HTMLInputElement,
+    document.getElementById('f-addr-suggestions')! as HTMLUListElement,
+    ['street_address', 'premise', 'locality', 'sublocality'],
+  );
+
+  // ── The form ──────────────────────────────────────────────────
+  const FIELDS = ['f-name', 'f-email', 'f-phone', 'f-bakery', 'f-address', 'f-website', 'f-instagram', 'f-desc'];
+
+  function resetBakeryForm() {
+    clearFields(...FIELDS);
+    document.getElementById('submit-success')!.style.display   = 'none';
+    document.getElementById('submit-form-wrap')!.style.display = '';
+  }
+
+  bakeryBtn.onclick = async () => {
+    const name   = val('f-name');
+    const email  = val('f-email');
+    const bakery = val('f-bakery');
+    if (!name || !email || !bakery) {
+      showError('bakery-error', 'Please fill in your name, your email and the bakery name.');
+      return;
+    }
+    showError('bakery-error', '');
+
+    const savedHTML = bakeryBtn.innerHTML;
+    setLoading(bakeryBtn, true, savedHTML);
+
+    const res = await fetch('/api/submit-bakery', {
+      method: 'POST',
+      headers: await authHeaders(),
+      body: JSON.stringify({
+        type:           'bakery',
+        bakery_name:    bakery,
+        submitted_name: name          || undefined,
+        email:          email         || undefined,
+        phone:          val('f-phone')     || undefined,
+        address:        val('f-address')   || undefined,
+        website:        val('f-website')   || undefined,
+        instagram:      val('f-instagram') || undefined,
+        notes:          val('f-desc')      || undefined,
+      }),
+    });
+
+    setLoading(bakeryBtn, false, savedHTML);
+
+    if (!res.ok) {
+      const data = await res.json() as { error?: string };
+      showError('bakery-error', data.error ?? 'Something went wrong. Please try again.');
+      return;
+    }
+
+    clearFields(...FIELDS);
+    document.getElementById('submit-form-wrap')!.style.display = 'none';
+    document.getElementById('submit-success')!.style.display   = 'block';
+  };
+
+  document.getElementById('btn-submit-another')!.onclick = resetBakeryForm;
+</script>
