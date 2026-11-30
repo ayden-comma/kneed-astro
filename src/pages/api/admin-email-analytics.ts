@@ -13,6 +13,7 @@ type EventRow = {
   clicked_url: string | null;
   email_type: string | null;
   email_variant: string | null;
+  email_subject?: string | null;
 };
 
 export const GET: APIRoute = async ({ request }) => {
@@ -34,7 +35,7 @@ export const GET: APIRoute = async ({ request }) => {
     // Welcome sends are tagged from 2026-11-12; earlier welcomes were untagged.
     let { data: events, error: evErr } = await svc
       .from('email_events')
-      .select('event_type, recipient, bakery_id, campaign_id, clicked_url, email_type:raw->data->tags->>type, email_variant:raw->data->tags->>variant')
+      .select('event_type, recipient, bakery_id, campaign_id, clicked_url, email_type:raw->data->tags->>type, email_variant:raw->data->tags->>variant, email_subject:raw->data->>subject')
       .or('bakery_id.not.is.null,campaign_id.not.is.null,raw->data->tags->>type.eq.welcome');
     if (evErr) {
       // Safety net: if the JSON-path filter is ever rejected, fall back to the original
@@ -63,6 +64,9 @@ export const GET: APIRoute = async ({ request }) => {
       clicked_total: number;
       clickedRecipients: Set<string>;
       linkCounts: Map<string, number>;
+      // Subject line as Resend recorded it. Kept so a broadcast whose campaign or
+      // bakery has since been deleted can still be shown by name.
+      subject: string | null;
     };
     const byBroadcast = new Map<string, Agg>();
 
@@ -76,9 +80,10 @@ export const GET: APIRoute = async ({ request }) => {
       const key = `${kind}:${id}`;
       let a = byBroadcast.get(key);
       if (!a) {
-        a = { kind, id, sent: 0, delivered: 0, bounced: 0, clicked_total: 0, clickedRecipients: new Set(), linkCounts: new Map() };
+        a = { kind, id, sent: 0, delivered: 0, bounced: 0, clicked_total: 0, clickedRecipients: new Set(), linkCounts: new Map(), subject: null };
         byBroadcast.set(key, a);
       }
+      if (!a.subject && r.email_subject) a.subject = r.email_subject;
       switch (r.event_type) {
         case 'sent':      a.sent++; break;
         case 'delivered': a.delivered++; break;
@@ -127,16 +132,22 @@ export const GET: APIRoute = async ({ request }) => {
       const links = [...a.linkCounts.entries()]
         .map(([url, count]) => ({ url, count }))
         .sort((x, y) => y.count - x.count);
+      // "deleted" = the campaign or bakery this was sent for no longer exists. Its name
+      // then comes from the subject line stored with the send, when there is one.
+      const deleted = a.kind === 'episode' ? !bakeryMeta.has(a.id)
+        : a.kind === 'campaign' ? !campaignMeta.has(a.id)
+        : false;
       const name = a.kind === 'episode'
-        ? (bakeryMeta.get(a.id)?.name ?? null)
+        ? (bakeryMeta.get(a.id)?.name ?? a.subject ?? null)
         : a.kind === 'welcome'
           ? (a.id === 'welcome-full' ? 'Welcome email (automatic)' : 'Welcome email, pre-launch (automatic)')
-          : (campaignMeta.get(a.id)?.subject ?? null);
+          : (campaignMeta.get(a.id)?.subject ?? a.subject ?? null);
       const episode_number = a.kind === 'episode' ? (bakeryMeta.get(a.id)?.episode_number ?? null) : null;
       return {
         kind:               a.kind,
         id:                 a.id,
         name,
+        deleted,
         episode_number,
         sent:               a.sent,
         delivered:          a.delivered,
