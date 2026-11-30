@@ -3214,3 +3214,16 @@ img[data-align="center"] { display: block; margin: 0 auto 1rem; float: none; }
   color: var(--parchment); border: 1px solid var(--border-md); border-radius: 999px; padding: 0.7rem 1.2rem; text-decoration: none;
 }
 .kneed-map-unavailable a:hover { border-color: var(--amber); color: var(--amber); }
+
+/* ── COMING-SOON TILES (config/comingSoon.ts) ─────────────────────────
+   Same cards as a released episode, but not links: muted still, no hover lift,
+   no play button. */
+.film-card.is-soon, .bak-card.is-soon { cursor: default; }
+.film-card.is-soon .film-card-img { filter: grayscale(0.6) brightness(0.6); }
+.film-card.is-soon:hover .film-card-img { transform: none; filter: grayscale(0.6) brightness(0.6); }
+.film-card.is-soon .film-card-tag { color: var(--p-70); }
+.film-card.is-soon .film-card-title { color: var(--p-70); }
+.bak-card.is-soon:hover { transform: none; border-color: var(--border); }
+.bak-card.is-soon .bak-card-img, .bak-card.is-soon:hover .bak-card-img { filter: grayscale(0.6) brightness(0.55); transform: none; }
+.bak-card.is-soon .bak-card-title { color: var(--p-70); }
+.bak-card-cat-soon { background: rgba(14,12,10,0.72); color: var(--p-70); border: 1px solid var(--border); }

@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { supabase } from '../lib/supabase';
 import { HIDE_ARTICLES, HIDE_MAP } from '../config/features';
 import { cld, W } from '../lib/cloudinary.js';
+import { comingSoonFor } from '../config/comingSoon';
 
 export const prerender = false;
 
@@ -17,6 +18,7 @@ const bakeries = (bakeryRows ?? []).map((b: any) => ({
   episode_number: b.episode_number ?? null,
   thumbnail: cld(b.thumbnail, W.CARD) || (b.video_id ? `https://img.youtube.com/vi/${b.video_id}/maxresdefault.jpg` : '/images/og-default.jpg'),
 }));
+const comingSoon = comingSoonFor(bakeries.map(b => b.slug));
 const kneedToKnow = (articleRows ?? []).map((a: any) => ({
   slug: a.slug, name: a.title, category: a.category, thumbnail: cld(a.thumbnail, W.CARD),
   suburb: null as string | null, duration: null as string | null,
@@ -198,6 +200,16 @@ if (heroSlides.length === 0) {
                 </div>
                 <div class="film-card-accent"></div>
               </a>
+            ))}
+{comingSoon.map((bakery) => (
+              <div class="film-card film-card-side is-soon">
+                <img class="film-card-img" src={bakery.thumbnail} alt={bakery.name + ', coming soon'} loading="lazy" />
+                <div class="film-card-grade"></div>
+                <div class="film-card-body">
+                  <div class="film-card-tag">Coming soon</div>
+                  <div class="film-card-title">{bakery.name}</div>
+                </div>
+              </div>
             ))}
             </div>
           </div>
