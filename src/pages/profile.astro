@@ -193,7 +193,17 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     const statRatings  = document.getElementById('rb-stat-ratings');
     const statComments = document.getElementById('rb-stat-comments');
     if (statSaves)    statSaves.textContent    = String(saves.length);
-    if (statRatings)  statRatings.textContent  = String(ratings.length);
+    // Ratings count published bakeries only, same rule as the Saved number: a rating
+    // left on a bakery that has since been unpublished or deleted is not counted.
+    if (statRatings) {
+      const ratedSlugs = ratings.map(r => r.bakery_slug);
+      let liveCount = 0;
+      if (ratedSlugs.length > 0) {
+        const { data: liveRated } = await supabase.from('bakeries_cms').select('slug').in('slug', ratedSlugs).eq('published', true);
+        liveCount = (liveRated ?? []).length;
+      }
+      statRatings.textContent = String(liveCount);
+    }
     if (statComments) statComments.textContent = String(commentCount);
 
     // Resolve metadata from Supabase for saved items
