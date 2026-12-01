@@ -10,4 +10,4 @@ export const SHOW_EPISODE_SIGNUP = false;
 
 // Holding page. Set false at launch to retire the gate. Also switches the
 // welcome email from the pre-launch version back to the full-site version.
-export const GATE_ENABLED = true;
+export const GATE_ENABLED = false; // launched 1 December 2026
