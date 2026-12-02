@@ -7,6 +7,9 @@ import { comingSoonFor } from '../config/comingSoon';
 import { youtubeId } from '../lib/youtubeId';
 import { seriesLd } from '../lib/structuredData';
 
+// Series trailer shown in the home banner (the 1:45 teaser). Swap the ID here.
+const TRAILER_YT_ID = '8jPdhh_dZkI';
+
 export const prerender = false;
 
 const [{ data: bakeryRows }, { data: articleRows }, { data: heroFeatureRows }] = await Promise.all([
@@ -220,6 +223,35 @@ if (heroSlides.length === 0) {
             ))}
             </div>
           </div>
+      </div>
+    </section>
+
+    <!-- TRAILER -->
+    <!-- Same pattern as the old holding page: a muted loop over a poster frame at rest,
+         and nothing from YouTube is requested until the visitor presses play. -->
+    <section class="wf-container mt-section" aria-label="Series trailer">
+      <div class="tr-card" id="tr-card" data-yt-id={TRAILER_YT_ID}>
+        <img class="tr-poster" src="/images/kneed-teaser-poster-V2.jpeg" alt="" width="1920" height="1080" loading="lazy" />
+        <video class="tr-loop" id="tr-loop" muted loop playsinline preload="none" poster="/images/kneed-teaser-poster-V2.jpeg" aria-hidden="true" tabindex="-1">
+          <source src="/video/kneed-teaser-loop-V2.mp4" type="video/mp4" />
+        </video>
+        <div class="tr-shade"></div>
+        <div class="tr-body">
+          <div class="wf-eyebrow">New Series</div>
+          <h2 class="tr-title"><span class="tr-line">Bread, and the </span><span class="tr-line">people who get </span><span class="tr-line tr-nowrap">up for it.</span></h2>
+          <div class="tr-actions">
+            <button type="button" class="wf-pill pill-dark" id="tr-play">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7,4 20,12 7,20"/></svg>
+              Watch the trailer
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="tr-modal" id="tr-modal" role="dialog" aria-modal="true" aria-label="(K)NEED trailer" hidden>
+        <button type="button" class="tr-modal-close" id="tr-modal-close" aria-label="Close trailer">×</button>
+        <div class="tr-modal-frame">
+          <iframe id="tr-modal-iframe" title="(K)NEED trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+        </div>
       </div>
     </section>
 
@@ -729,6 +761,63 @@ if (heroSlides.length === 0) {
   }
 }
 
+/* ── TRAILER BANNER ─────────────────────────────────────────── */
+.tr-card {
+  position: relative; overflow: hidden; cursor: pointer;
+  aspect-ratio: 21 / 9;
+  border-radius: var(--r-card); border: 1px solid var(--border);
+  background: #0e0c0a;
+}
+.tr-poster, .tr-loop {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: 60% 55%;
+}
+.tr-loop { opacity: 0; transition: opacity 0.6s ease; }
+.tr-loop.is-on { opacity: 1; }
+.tr-shade {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(95deg, rgba(14,12,10,.96) 0%, rgba(14,12,10,.85) 34%, rgba(14,12,10,.25) 70%, rgba(14,12,10,.1) 100%);
+}
+.tr-body {
+  position: absolute; left: 0; bottom: 0;
+  padding: clamp(1.25rem, 3vw, 2.75rem);
+  max-width: min(34rem, 62%);
+}
+.tr-title {
+  font-family: 'Josefin Sans', sans-serif; font-weight: 200;
+  text-transform: uppercase; letter-spacing: 0.08em; line-height: 1.15;
+  font-size: clamp(1.4rem, 3vw, 2.4rem);
+  color: var(--parchment); margin: 0.5rem 0 0;
+}
+.tr-actions { display: flex; align-items: center; gap: 1rem; margin-top: clamp(1rem, 2vw, 1.5rem); }
+.tr-nowrap { white-space: nowrap; }
+@media (max-width: 720px) {
+  .tr-card { aspect-ratio: 4 / 3; }
+  .tr-shade { background: linear-gradient(180deg, rgba(14,12,10,.1) 0%, rgba(14,12,10,.45) 45%, rgba(14,12,10,.95) 100%); }
+  .tr-body { max-width: 100%; right: 0; }
+  /* Phone: fixed three-line break (Ayden's call) */
+  .tr-line { display: block; }
+}
+.tr-modal {
+  position: fixed; inset: 0; z-index: 1000;
+  background: rgba(0,0,0,0.92);
+  display: flex; align-items: center; justify-content: center;
+}
+.tr-modal[hidden] { display: none; }
+.tr-modal-frame {
+  position: relative; width: 90vw; max-width: 1200px; aspect-ratio: 16 / 9;
+  max-height: 84vh; background: #000; border-radius: 0.875rem; overflow: hidden;
+}
+.tr-modal-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.tr-modal-close {
+  position: fixed; top: 1.25rem; right: 1.5rem; z-index: 1010;
+  width: 36px; height: 36px; padding: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.15);
+  color: rgba(255,255,255,0.7); font-size: 1.25rem; line-height: 1; cursor: pointer;
+}
+.tr-modal-close:hover { background: rgba(0,0,0,0.7); color: #fff; }
+
 </style>
 
 <script is:inline>
@@ -1049,9 +1138,75 @@ if (heroSlides.length === 0) {
       nextBtn.onclick = function() { rail.scrollBy({ left:  getStep(), behavior: 'smooth' }); };
     })();
 
+    // TRAILER BANNER: muted loop at rest (only while on screen), YouTube on press.
+    (function() {
+      var card   = document.getElementById('tr-card');
+      var loop   = document.getElementById('tr-loop');
+      var play   = document.getElementById('tr-play');
+      var modal  = document.getElementById('tr-modal');
+      var frame  = document.getElementById('tr-modal-iframe');
+      var close  = document.getElementById('tr-modal-close');
+      if (!card || !loop || !modal || !frame) return;
+
+      // The modal sits inside <main>, under the sticky header's stacking order.
+      if (modal.parentElement !== document.body) document.body.appendChild(modal);
+
+      var conn    = navigator.connection || {};
+      var noLoop  = window.matchMedia('(prefers-reduced-motion: reduce)').matches || conn.saveData === true;
+      var inView  = false;
+      var isOpen  = false;
+
+      function startLoop() {
+        if (noLoop || isOpen || !inView) return;
+        // A rejected play() (low power mode, data saver) leaves the poster showing.
+        var p = loop.play();
+        if (p && p.then) p.then(function() { loop.classList.add('is-on'); }).catch(function() {});
+        else loop.classList.add('is-on');
+      }
+
+      if (!noLoop && 'IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function(entries) {
+          inView = entries[0].isIntersecting;
+          if (inView) startLoop(); else loop.pause();
+        }, { threshold: 0.25 });
+        io.observe(card);
+        window._trailerIO = io;
+      }
+
+      function openTrailer() {
+        if (isOpen) return;
+        isOpen = true;
+        loop.pause();
+        frame.src = 'https://www.youtube-nocookie.com/embed/' + card.dataset.ytId +
+                    '?autoplay=1&rel=0&modestbranding=1&playsinline=1';
+        modal.hidden = false;
+        document.body.style.overflow = 'hidden';
+        if (close) close.focus();
+        if (typeof window.gtag === 'function') window.gtag('event', 'trailer_play', { location: 'home' });
+      }
+      function closeTrailer() {
+        if (!isOpen) return;
+        isOpen = false;
+        frame.src = '';
+        modal.hidden = true;
+        document.body.style.overflow = '';
+        if (play) play.focus();
+        startLoop();
+      }
+
+      card.addEventListener('click', openTrailer);
+      if (close) close.addEventListener('click', closeTrailer);
+      modal.addEventListener('click', function(e) { if (e.target === modal) closeTrailer(); });
+      window._trailerKey = function(e) { if (e.key === 'Escape') closeTrailer(); };
+      document.addEventListener('keydown', window._trailerKey);
+    })();
+
   }
 
   function destroyHomePage() {
+    if (window._trailerIO) { window._trailerIO.disconnect(); window._trailerIO = null; }
+    if (window._trailerKey) { document.removeEventListener('keydown', window._trailerKey); window._trailerKey = null; }
+    document.body.style.overflow = '';
     window._heroInited = false; // re-arm init for a genuine SPA re-entry to home
     if (window._heroTimer) { clearInterval(window._heroTimer); window._heroTimer = null; }
     clearTimeout(window._heroWheelCd); window._heroWheelCd = null;
