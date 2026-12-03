@@ -290,8 +290,18 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
             <input class="admin-form-input" id="f-hero-bg-word" placeholder="e.g. BREAD" />
           </div>
           <div class="admin-form-field" style="margin-top:0.625rem;">
-            <label class="admin-form-label" for="f-loop-video-url">Loop Video (short clip, autoplays silently behind hero)</label>
-            <input class="admin-form-input" id="f-loop-video-url" placeholder="https://res.cloudinary.com/... (MP4 URL)" />
+            <label class="admin-form-label" for="f-loop-video-url">Loop Video (short silent clip: plays behind the home page hero and this bakery's page)</label>
+            <input class="admin-form-input" id="f-loop-video-url" placeholder="Upload below, or paste an MP4 link" />
+            <div style="display:flex; align-items:center; gap:0.75rem; margin-top:0.5rem; flex-wrap:wrap;">
+              <label class="admin-upload-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Upload video
+                <input type="file" id="f-loop-video-file" accept="video/mp4" style="display:none;" />
+              </label>
+              <button type="button" class="admin-upload-btn" id="f-loop-video-clear">Remove video</button>
+              <div id="f-loop-video-status" class="admin-upload-progress"></div>
+            </div>
+            <div class="admin-form-hint" style="font-size:0.75rem; opacity:0.6; margin-top:0.375rem;">MP4, 1920 x 1080, about 10 to 15 seconds, no sound, under 12 MB (aim for 3 to 5 MB). The hero image stays as the first frame and the fallback.</div>
           </div>
           <div class="admin-form-field" style="margin-top:0.875rem;">
             <label class="admin-form-label">Hero Image</label>
@@ -1234,6 +1244,35 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     preview.src = json.url ?? ''; preview.style.display = 'block';
     statusEl.textContent = 'Uploaded ✓';
     updateHeroPreview();
+  });
+
+  // ── Loop video upload ─────────────────────────────────────────
+  document.getElementById('f-loop-video-file')!.addEventListener('change', async (e) => {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    const statusEl = document.getElementById('f-loop-video-status')!;
+    if (file.type !== 'video/mp4') { statusEl.textContent = 'Error: MP4 files only'; input.value = ''; return; }
+    if (file.size > 12 * 1024 * 1024) { statusEl.textContent = `Error: ${(file.size / 1048576).toFixed(1)} MB is too large (max 12 MB)`; input.value = ''; return; }
+    statusEl.textContent = 'Uploading…';
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) { statusEl.textContent = 'Not authenticated'; return; }
+      const fd = new FormData(); fd.append('video', file);
+      const res  = await fetch('/api/upload', { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}` }, body: fd });
+      const json = await res.json() as { url?: string; error?: string };
+      if (json.error || !json.url) { statusEl.textContent = `Error: ${json.error ?? 'Upload failed'}`; return; }
+      (field('f-loop-video-url') as HTMLInputElement).value = json.url;
+      statusEl.textContent = 'Uploaded ✓ Save to keep it.';
+    } catch {
+      statusEl.textContent = 'Error: upload failed';
+    } finally {
+      input.value = '';
+    }
+  });
+  document.getElementById('f-loop-video-clear')!.addEventListener('click', () => {
+    (field('f-loop-video-url') as HTMLInputElement).value = '';
+    document.getElementById('f-loop-video-status')!.textContent = 'Removed. Save to apply.';
   });
 
   // ── Hero live preview ─────────────────────────────────────────

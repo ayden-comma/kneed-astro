@@ -30,7 +30,7 @@ const kneedToKnow = (articleRows ?? []).map((a: any) => ({
 }));
 
 // Build hero slides from hero_features + bakeries_cms
-type HeroSlide = { tag: string; title: string; bakery: string; subtitle: string; image: string; bgWord: string; slug: string; ep: number | null };
+type HeroSlide = { tag: string; title: string; bakery: string; subtitle: string; image: string; bgWord: string; slug: string; ep: number | null; video?: string | null };
 let heroSlides: HeroSlide[] = [];
 
 if (heroFeatureRows && heroFeatureRows.length > 0) {
@@ -42,7 +42,7 @@ if (heroFeatureRows && heroFeatureRows.length > 0) {
 
   const [bakeryResult, articleResult] = await Promise.all([
     bakerySlugList.length > 0
-      ? supabase.from('bakeries_cms').select('slug, name, hero_tag, hero_title, hero_subtitle, hero_bg_word, hero_image_url, thumbnail, video_id, episode_number').in('slug', bakerySlugList).eq('published', true)
+      ? supabase.from('bakeries_cms').select('slug, name, hero_tag, hero_title, hero_subtitle, hero_bg_word, hero_image_url, thumbnail, video_id, episode_number, loop_video_url').in('slug', bakerySlugList).eq('published', true)
       : Promise.resolve({ data: null }),
     articleSlugList.length > 0
       ? supabase.from('articles_cms').select('slug, title, hero_tag, hero_title, hero_subtitle, hero_bg_word, hero_image_url, thumbnail').in('slug', articleSlugList).eq('published', true)
@@ -84,6 +84,8 @@ if (heroFeatureRows && heroFeatureRows.length > 0) {
           image: cld(b.hero_image_url || b.thumbnail, W.HERO) || (youtubeId(b.video_id) ? `https://img.youtube.com/vi/${youtubeId(b.video_id)}/maxresdefault.jpg` : '/images/og-default.jpg'),
           bgWord: b.hero_bg_word || b.name.split(' ')[0].toUpperCase(),
           slug: `/bakeries/${b.slug}`,
+          // Silent loop set in admin (Bakeries, Hero tab). Plays over the still image.
+          video: (typeof b.loop_video_url === 'string' && /^https:\/\//.test(b.loop_video_url)) ? b.loop_video_url : null,
         } as HeroSlide;
       }
     })
@@ -112,6 +114,7 @@ if (heroSlides.length === 0) {
     <section class="hero-section" id="hero-section">
       <div class="hero-img-bg" id="hero-img-bg"></div>
       <div class="hero-img-next" id="hero-img-next"></div>
+      <video class="hero-video" id="hero-video" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
       <div class="hero-grade"></div>
       <div class="hero-text-scrim"></div>
       <div class="hero-tone"></div>
@@ -399,6 +402,14 @@ if (heroSlides.length === 0) {
   will-change: transform, opacity;
 }
 .hero-img-next { opacity: 0; }
+/* Loop video for the current slide: sits over the still, under the grade. */
+.hero-video {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center 30%;
+  pointer-events: none; opacity: 0;
+  transition: opacity 0.9s ease;
+}
+.hero-video.is-on { opacity: 1; }
 @keyframes heroZoom {
   from { transform: scale(1.0); }
   to   { transform: scale(1.08); }
@@ -548,7 +559,7 @@ if (heroSlides.length === 0) {
   display: block;
   margin-top: 0.875rem;
   font-family: var(--font-display);
-  font-weight: 200;
+  font-weight: 400;
   font-size: clamp(1.1rem, 2.5vw, 1.75rem);
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -556,15 +567,18 @@ if (heroSlides.length === 0) {
 }
 .hero-subtitle {
   margin-top: 1.5rem;
-  font-size: clamp(0.95rem, 1.3vw, 1.05rem);
+  font-size: clamp(1.05rem, 1.5vw, 1.2rem);
   line-height: 1.7;
-  font-weight: 300;
-  color: var(--p-70);
+  font-weight: 400;
+  color: rgba(242,237,230,0.9);
   max-width: 38rem;
 }
 .hero-cta-row {
   margin-top: 2rem;
 }
+/* The hero's Watch Now is the page's main action: larger than the standard pill. */
+#hero-cta-btn { padding: 1.1rem 2.4rem; font-size: 0.9rem; gap: 0.7rem; }
+#hero-cta-btn svg { width: 1.25rem; height: 1.25rem; }
 .hero-bottom-bar {
   position: absolute;
   bottom: 2rem;
@@ -859,8 +873,30 @@ if (heroSlides.length === 0) {
     var heroTransitioning = false;
     var activeIsTop = false;
 
+    // Loop video for the active slide. The still stays underneath as first frame and
+    // fallback; no video for reduced motion or data saver, or if play() is refused.
+    var videoEl   = document.getElementById('hero-video');
+    var heroConn  = navigator.connection || {};
+    var noHeroVid = window.matchMedia('(prefers-reduced-motion: reduce)').matches || heroConn.saveData === true;
+    var heroVidToken = 0;
+    function setHeroVideo(s) {
+      if (!videoEl) return;
+      var token = ++heroVidToken;
+      videoEl.classList.remove('is-on');
+      videoEl.pause();
+      if (noHeroVid || !s || !s.video) return;
+      if (videoEl.getAttribute('src') !== s.video) videoEl.setAttribute('src', s.video);
+      var p = videoEl.play();
+      if (p && p.then) {
+        p.then(function() { if (token === heroVidToken) videoEl.classList.add('is-on'); }).catch(function() {});
+      } else {
+        videoEl.classList.add('is-on');
+      }
+    }
+
     function applySlide(idx) {
       var s = HERO_SLIDES[idx];
+      setHeroVideo(s);
       if (tagEl) tagEl.textContent = s.tag;
       // Real episode number (not the slide index); slides without one just say "Now Playing".
       if (metaEl) metaEl.textContent = s.ep ? 'Ep. ' + String(s.ep).padStart(2, '0') + ' · Now Playing' : 'Now Playing';
@@ -1204,6 +1240,8 @@ if (heroSlides.length === 0) {
   }
 
   function destroyHomePage() {
+    var hv = document.getElementById('hero-video');
+    if (hv) { hv.pause(); hv.classList.remove('is-on'); }
     if (window._trailerIO) { window._trailerIO.disconnect(); window._trailerIO = null; }
     if (window._trailerKey) { document.removeEventListener('keydown', window._trailerKey); window._trailerKey = null; }
     document.body.style.overflow = '';
