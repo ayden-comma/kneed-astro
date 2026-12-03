@@ -809,6 +809,18 @@ main {
     }
 
     watchBtn.addEventListener('click', openModal);
+
+    // Arriving from the home page's Watch Now (link ends in #watch): open the player
+    // straight away. The hash is then dropped so a refresh, or a copied link, lands on
+    // the page itself. Waits for DOMContentLoaded so the watch tracker is listening.
+    if (window.location.hash === '#watch') {
+      var autoOpen = function() {
+        try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+        openModal();
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', autoOpen);
+      else autoOpen();
+    }
     if (closeBtn) closeBtn.addEventListener('click', closeModal);
     overlay.addEventListener('click', function(e) {
       if (e.target === overlay) closeModal();
