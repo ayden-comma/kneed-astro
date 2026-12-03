@@ -51,3 +51,30 @@ export function cld(url, width, crop) {
   const tx = crop ? crop + '/' + delivery : delivery;
   return /** @type {T} */ (url.slice(0, i + MARKER.length) + tx + '/' + rest);
 }
+
+const VIDEO_MARKER = '/video/upload/';
+
+/**
+ * First frame of a Cloudinary-hosted video, as a still image URL.
+ *
+ * Used as the hold image behind a hero loop video, so the still a visitor sees
+ * while the video loads is exactly the frame the video starts on (no jump when
+ * playback begins). Returns null for anything that is not a plain Cloudinary
+ * video URL, so callers can fall back to the uploaded hero image.
+ *
+ * @param {string | null | undefined} url
+ * @param {number} width one of the W slot widths
+ * @returns {string | null}
+ */
+export function videoPoster(url, width) {
+  if (!url || typeof url !== 'string') return null;
+  if (url.indexOf('res.cloudinary.com') === -1) return null;
+  const i = url.indexOf(VIDEO_MARKER);
+  if (i === -1) return null;
+  const rest = url.slice(i + VIDEO_MARKER.length).split('?')[0];
+  // Leave already-transformed URLs alone rather than guess how to combine them.
+  if (/^[a-z]+_/.test(rest.split('/')[0])) return null;
+  if (!/\.(mp4|mov|webm)$/i.test(rest)) return null;
+  const still = rest.replace(/\.(mp4|mov|webm)$/i, '.jpg');
+  return url.slice(0, i + VIDEO_MARKER.length) + 'so_0,f_auto,q_auto,c_limit,w_' + width + '/' + still;
+}

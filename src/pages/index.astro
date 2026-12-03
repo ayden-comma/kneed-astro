@@ -2,7 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { supabase } from '../lib/supabase';
 import { HIDE_ARTICLES, HIDE_MAP } from '../config/features';
-import { cld, W } from '../lib/cloudinary.js';
+import { cld, W, videoPoster } from '../lib/cloudinary.js';
 import { comingSoonFor } from '../config/comingSoon';
 import { youtubeId } from '../lib/youtubeId';
 import { seriesLd } from '../lib/structuredData';
@@ -81,7 +81,9 @@ if (heroFeatureRows && heroFeatureRows.length > 0) {
           bakery: (b.name && b.name.trim().toLowerCase() !== String(bTitle).trim().toLowerCase()) ? b.name : '',
           subtitle: (b.hero_subtitle && b.hero_subtitle.trim().toLowerCase() !== String(bTitle).trim().toLowerCase()) ? b.hero_subtitle : '',
           ep: b.episode_number ?? null,
-          image: cld(b.hero_image_url || b.thumbnail, W.HERO) || (youtubeId(b.video_id) ? `https://img.youtube.com/vi/${youtubeId(b.video_id)}/maxresdefault.jpg` : '/images/og-default.jpg'),
+          // With a loop video, the hold image is the video's own first frame, so nothing
+          // jumps when playback starts. Otherwise the uploaded hero image.
+          image: videoPoster(b.loop_video_url, W.HERO) || cld(b.hero_image_url || b.thumbnail, W.HERO) || (youtubeId(b.video_id) ? `https://img.youtube.com/vi/${youtubeId(b.video_id)}/maxresdefault.jpg` : '/images/og-default.jpg'),
           bgWord: b.hero_bg_word || b.name.split(' ')[0].toUpperCase(),
           slug: `/bakeries/${b.slug}`,
           // Silent loop set in admin (Bakeries, Hero tab). Plays over the still image.

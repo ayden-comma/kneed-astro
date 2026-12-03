@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { cld, W } from '../../lib/cloudinary.js';
+import { cld, W, videoPoster } from '../../lib/cloudinary.js';
 import { supabase } from '../../lib/supabase';
 import { withDraft, getDraft, readLocations } from '../../lib/cmsDraft';
 import { youtubeId } from '../../lib/youtubeId';
@@ -94,7 +94,8 @@ const data = {
   loop_video_url: (row as any).loop_video_url  ?? null,
 };
 
-const heroImage = cld(data.hero_image_url || data.thumbnail, W.HERO) || '';
+// With a loop video, hold on the video's first frame so playback starts without a jump.
+const heroImage = videoPoster(data.loop_video_url, W.HERO) || cld(data.hero_image_url || data.thumbnail, W.HERO) || '';
 const locationLabel = locationRows[0]?.label || '';
 
 const websiteDisplay = data.website ? data.website.replace(/^https?:\/\//, '') : null;
