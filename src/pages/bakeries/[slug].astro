@@ -178,6 +178,8 @@ const jsonLd: unknown[] = [
 <script is:inline>
   if (history.scrollRestoration) history.scrollRestoration = 'manual';
   window.scrollTo(0, 0);
+  // Remember an arrival from the home page's Watch Now before the hash is cleared.
+  window.__kneedAutoWatch = window.location.hash === '#watch';
   if (window.location.hash) {
     history.replaceState(null, '', window.location.pathname + window.location.search);
   }
@@ -1272,7 +1274,8 @@ main {
     // Arriving from the home page's Watch Now (link ends in #watch): open the player
     // straight away. The hash is then dropped so a refresh, or a copied link, lands on
     // the page itself. Waits for DOMContentLoaded so the watch tracker is listening.
-    if (window.location.hash === '#watch') {
+    if (window.__kneedAutoWatch || window.location.hash === '#watch') {
+      window.__kneedAutoWatch = false;
       var autoOpen = function() {
         try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
         openModal();

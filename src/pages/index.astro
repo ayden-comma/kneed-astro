@@ -1007,8 +1007,11 @@ if (heroSlides.length === 0) {
     var _heroSwiped = false;
     if (heroSection) {
       heroSection.style.cursor = 'pointer';
-      heroSection.onclick = function() {
+      heroSection.onclick = function(e) {
         if (_heroSwiped) { _heroSwiped = false; return; }
+        // Watch Now is its own link (it carries #watch to open the player): let it
+        // navigate, rather than replacing it with the plain page link below.
+        if (e && e.target && e.target.closest && e.target.closest('#hero-cta-btn')) return;
         var s = HERO_SLIDES[currentSlide];
         if (s && s.slug) window.location.href = s.slug;
       };
