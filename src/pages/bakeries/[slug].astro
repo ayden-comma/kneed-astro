@@ -151,6 +151,13 @@ const bakeryBlocks = (mapPins.length ? mapPins : [null]).map((loc) =>
     locationLabel: mapPins.length > 1 ? loc?.label : null,
   })
 );
+// Browser/search title. A numbered episode reads "<Bakery> | (K)NEED Episode 01"
+// (SEO parcel 01); a page with no episode number keeps "<Bakery>, <Suburb> | (K)NEED".
+const epNum = Number(data.episode_number);
+const hasEpisodeTitle = Number.isInteger(epNum) && epNum > 0;
+const pageTitle = hasEpisodeTitle
+  ? `${data.name} | (K)NEED Episode ${String(epNum).padStart(2, '0')}`
+  : ((data.suburb || locationLabel) ? `${data.name}, ${data.suburb || locationLabel}` : data.name);
 const metaDescription =
   data.description || `${data.name}: an episode of (K)NEED, a documentary series on Melbourne's bakers.`;
 const jsonLd: unknown[] = [
@@ -163,6 +170,7 @@ const jsonLd: unknown[] = [
           videoId: data.videoId as string, // hasVideo guarantees a valid ID here
           pageUrl: pagePath,
           date: data.date,
+          publishedAt: (row as any).published_at ?? null,
           duration: data.duration,
         }),
       ]
@@ -185,7 +193,8 @@ const jsonLd: unknown[] = [
   }
 </script>
 <BaseLayout
-  title={(data.suburb || locationLabel) ? `${data.name}, ${data.suburb || locationLabel}` : data.name}
+  title={pageTitle}
+  fullTitle={hasEpisodeTitle}
   description={metaDescription}
   image={data.thumbnail}
   ogType={hasVideo ? 'video.other' : 'website'}

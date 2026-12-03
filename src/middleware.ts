@@ -494,6 +494,32 @@ function withFrameGuard(res: Response): Response {
 
 export const onRequest = defineMiddleware(async (context, next) => withFrameGuard(await route(context, next)));
 
+async function episodeShortLink(num: number): Promise<Response> {
+  const to = (location: string) =>
+    new Response(null, { status: 302, headers: { Location: location, 'Cache-Control': 'no-store' } });
+  const fallback = 'https://kneed.tv/bakeries';
+  if (!Number.isInteger(num) || num < 1) return to(fallback);
+  try {
+    // Loaded here, not at the top of the file: middleware runs on every request, and
+    // a failure creating the database client must never take the whole site down.
+    const { supabase } = await import('./lib/supabase');
+    // Anon client: row-level security only returns published rows to it, and the
+    // query asks for published explicitly as well.
+    const { data } = await supabase
+      .from('bakeries_cms')
+      .select('slug')
+      .eq('published', true)
+      .eq('episode_number', num)
+      .limit(1);
+    const slug = (data as { slug: string }[] | null)?.[0]?.slug;
+    if (!slug || !/^[a-z0-9-]+$/i.test(slug)) return to(fallback);
+    const nn = String(num).padStart(2, '0');
+    return to(`https://kneed.tv/bakeries/${slug}?utm_source=youtube&utm_medium=social&utm_campaign=ep${nn}-${slug}`);
+  } catch {
+    return to(fallback);
+  }
+}
+
 async function route(context: APIContext, next: MiddlewareNext): Promise<Response> {
   const { pathname } = context.url;
 
@@ -505,6 +531,16 @@ async function route(context: APIContext, next: MiddlewareNext): Promise<Respons
   if (!GATE_ENABLED && context.url.hostname.endsWith('.workers.dev') && !pathname.startsWith('/api/')) {
     return context.redirect(`https://kneed.tv${pathname}${context.url.search}`, 301);
   }
+
+  // Episode short links: /ep01 (also /ep1, /EP01/) -> that episode's page, tagged
+  // as YouTube traffic. They go in YouTube descriptions, so the source is fixed.
+  // Only a PUBLISHED episode resolves; anything else (draft, unpublished, no such
+  // number) goes to /bakeries with no tag, so a draft's slug is never revealed.
+  // Always 302: the target changes when an episode is published or renumbered.
+  // Live only once the site is (behind the gate these would leak nothing, but the
+  // holding page is the right answer there).
+  const epMatch = !GATE_ENABLED ? pathname.match(/^\/ep(\d{1,2})\/?$/i) : null;
+  if (epMatch) return episodeShortLink(Number(epMatch[1]));
 
   // Feature-flag redirects — apply whether the coming-soon gate is on or off.
   // Staff (holding the unlock cookie) still see hidden sections for review.

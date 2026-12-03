@@ -40,6 +40,29 @@ export function toIsoDate(input: string | null | undefined): string | null {
 }
 
 /**
+ * ISO 8601 date-time with a timezone, for VideoObject.uploadDate (Google asks for
+ * the timezone). The CMS holds a release DAY, so this is midnight in Melbourne on
+ * that day, with Melbourne's real offset for the date (+11:00 in daylight time,
+ * +10:00 otherwise). Returns null when the input cannot be parsed.
+ */
+export function toIsoDateTimeMelbourne(input: string | null | undefined): string | null {
+  const day = toIsoDate(input);
+  if (!day) return null;
+  const [y, m, d] = day.split('-').map(Number);
+  // 14:00 UTC the day before is 00:00 or 01:00 in Melbourne on the day itself,
+  // always before the 2am/3am daylight-saving switch, so it reads that day's offset.
+  const probe = new Date(Date.UTC(y, m - 1, d - 1, 14));
+  let offset = '+10:00';
+  try {
+    const part = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Melbourne', timeZoneName: 'longOffset' })
+      .formatToParts(probe).find((p) => p.type === 'timeZoneName')?.value ?? '';
+    const mm = part.match(/([+-]\d{2}):?(\d{2})/);
+    if (mm) offset = `${mm[1]}:${mm[2]}`;
+  } catch { /* keep the standard-time offset */ }
+  return `${day}T00:00:00${offset}`;
+}
+
+/**
  * ISO 8601 duration from a "M:SS" or "MM:SS" or "H:MM:SS" display string.
  * Returns null for anything else.
  */
@@ -66,15 +89,24 @@ function compact<T extends Record<string, unknown>>(obj: T): T {
   ) as T;
 }
 
+// Plain spellings people type or say when they search for the series. These live
+// ONLY here, in alternateName: the visible brand is always written (K)NEED.
+// (SEO parcel 01, claude/local-seo-decisions-amendments-2026-12-03.md.)
+const ORG_ALIASES = ['Kneed', 'KNEED', 'Kneed TV', 'K Need'];
+const SITE_ALIASES = ['Kneed', 'KNEED', 'Kneed TV'];
+
 export function organizationLd() {
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     '@id': `${SITE_URL}/#organization`,
     name: SITE_NAME,
+    alternateName: ORG_ALIASES,
+    description: 'A documentary series produced by Comma Films. Made in Melbourne.',
     url: SITE_URL,
     logo: abs('/images/og-default.jpg'),
     sameAs: SAME_AS,
+    parentOrganization: { '@type': 'Organization', name: 'Comma Films', url: 'https://commafilms.com.au' },
   };
 }
 
@@ -84,6 +116,7 @@ export function webSiteLd() {
     '@type': 'WebSite',
     '@id': `${SITE_URL}/#website`,
     name: SITE_NAME,
+    alternateName: SITE_ALIASES,
     url: SITE_URL,
     inLanguage: 'en-AU',
     publisher: { '@id': `${SITE_URL}/#organization` },
@@ -187,6 +220,8 @@ export interface VideoLdInput {
   pageUrl: string;
   /** Raw CMS date string; omitted from the block when unparseable. */
   date?: string | null;
+  /** Fallback when `date` cannot be parsed: the record's published_at timestamp. */
+  publishedAt?: string | null;
   /** Raw CMS duration display string; omitted when unparseable. */
   duration?: string | null;
 }
@@ -204,7 +239,7 @@ export function videoObjectLd(v: VideoLdInput) {
     thumbnailUrl: `https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`,
     embedUrl: `https://www.youtube.com/embed/${v.videoId}`,
     url: abs(v.pageUrl),
-    uploadDate: toIsoDate(v.date),
+    uploadDate: toIsoDateTimeMelbourne(v.date) ?? toIsoDateTimeMelbourne(v.publishedAt),
     duration: toIsoDuration(v.duration),
     publisher: { '@id': `${SITE_URL}/#organization` },
   });

@@ -11,3 +11,6 @@ declare namespace Cloudflare {
     CLOUDINARY_API_SECRET: string;
   }
 }
+
+/** Build date (YYYY-MM-DD), injected by astro.config.mjs. */
+declare const __BUILD_DATE__: string;
